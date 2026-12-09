@@ -35,7 +35,7 @@ export function Receipt({ id, bettor }: { id: number; bettor: string }) {
     const total = stakes.reduce((a, b) => a + b, 0n);
     if (winPool === 0n) return setPayout(total);
     if (win === 0n) return setPayout(0n);
-    // Mirrors SealedArena.claimable: pro-rata share after the fee, plus the coach bonus for winning tips.
+    // Mirrors Sealbreak.claimable: pro-rata share after the fee, plus the coach bonus for winning tips.
     const base = (win * (v.r.totalPool - (v.r.totalPool * BigInt(v.r.feeBps)) / 10_000n)) / winPool;
     const cs = coach?.stakes[v.r.outcome] ?? 0n, cp = coach?.pools[v.r.outcome] ?? 0n;
     setPayout(base + (cs > 0n && cp > 0n ? (v.r.coachCut * cs) / cp : 0n));
@@ -53,7 +53,7 @@ export function Receipt({ id, bettor }: { id: number; bettor: string }) {
   return (
     <div className="wrap">
       <div className="receipt stack">
-        <div className="row between"><span className="logo"><span className="mark">🔒</span> Sealed Arena</span><span className="muted small">Round #{id}</span></div>
+        <div className="row between"><span className="logo"><span className="mark">🔒</span> Sealbreak</span><span className="muted small">Round #{id}</span></div>
         <div>
           <div className="muted small">{gameLine(card)}</div>
           <h2 style={{ fontSize: 24 }}>{card.fighters.map((f) => f.name).join(" vs ")}</h2>
@@ -82,7 +82,7 @@ export function Receipt({ id, bettor }: { id: number; bettor: string }) {
         </div>
         <div className="row">
           <a className="btn small" href={href(`round/${id}`)}>Verify & replay</a>
-          <a className="btn small" target="_blank" rel="noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(`I called ${card.outcomes[stakes.findIndex((x) => x > 0n)]} in a sealed AI battle on Sealed Arena (Arc × Walrus). The matches were locked on Walrus before I bet, and Arc picked which one counted. 🔒🎲`)}&url=${encodeURIComponent(url)}`}>Share on X ↗</a>
+          <a className="btn small" target="_blank" rel="noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(`I called ${card.outcomes[stakes.findIndex((x) => x > 0n)]} in a sealed AI battle on Sealbreak (Arc × Walrus). The matches were locked on Walrus before I bet, and Arc picked which one counted. 🔒🎲`)}&url=${encodeURIComponent(url)}`}>Share on X ↗</a>
         </div>
       </div>
     </div>

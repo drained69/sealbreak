@@ -1,4 +1,4 @@
-import { bandFor, cellName, COLS, deepDiveInterval, GRID, parseCell, SYMBOL_NAMES, type Turn } from "@sealed-arena/shared";
+import { bandFor, cellName, COLS, deepDiveInterval, GRID, parseCell, SYMBOL_NAMES, type Turn } from "@sealbreak/shared";
 
 /** Renders one fighter's board after `turns` (already sliced to the replay step). */
 export function Board({ gameId, pub, secret, turns }: { gameId: string; pub: any; secret: any; turns: Turn[] }) {

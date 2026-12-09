@@ -1,5 +1,5 @@
 {
-  "name": "@sealed-arena/runner",
+  "name": "@sealbreak/runner",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@sealed-arena/shared": "*",
+    "@sealbreak/shared": "*",
     "@anthropic-ai/sdk": "*",
     "@arcadiasystems/morse-sdk": "~0.12.0",
     "@mysten/sui": "2.39.1",

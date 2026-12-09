@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { connectWallet, createGuest, errorMessage, forgetGuest, guestPrivateKey, hasInjectedWallet, importGuest, isGuest, publicClient, usdc, write } from "../lib/chain";
 import { refreshAccount, setAccount, useStore } from "../lib/store";
 import { fmtUsdc, short } from "../lib/format";
@@ -10,6 +10,16 @@ export function WalletButton() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
   const [menu, setMenu] = useState(false);
+
+  const guest = isGuest(s.account);
+  // A brand-new (empty) guest wallet: open the panel so people see how to fund it.
+  const nudged = useRef<string>();
+  useEffect(() => {
+    if (guest && s.balance === 0n && nudged.current !== s.account) {
+      nudged.current = s.account;
+      setMenu(true);
+    }
+  }, [guest, s.balance, s.account]);
 
   if (!s.account) {
     const injected = hasInjectedWallet();
@@ -40,7 +50,6 @@ export function WalletButton() {
     );
   }
 
-  const guest = isGuest(s.account);
 
   // Local dev chain only: guests also need ETH for gas (on Arc, gas is paid in USDC).
   const faucet = async () => {

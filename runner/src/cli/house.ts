@@ -12,7 +12,7 @@ const minutes = typeof a.minutes === "string" ? Number(a.minutes) : undefined;
 let stopping = false;
 process.on("SIGINT", () => { stopping = true; console.log("\nStopping after this tick…"); });
 
-console.log(`🏟️  Sealed Arena house on ${config.network} · arena ${config.arenaAddress} · storage ${config.storage} · keeping ${target} round(s) open`);
+console.log(`🏟️  Sealbreak house on ${config.network} · arena ${config.arenaAddress} · storage ${config.storage} · keeping ${target} round(s) open`);
 
 while (!stopping) {
   try {

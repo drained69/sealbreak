@@ -1,4 +1,4 @@
-import { isRoundCard, type RoundCard } from "@sealed-arena/shared";
+import { isRoundCard, type RoundCard } from "@sealbreak/shared";
 import { blobUrl } from "../config";
 
 const cache = new Map<string, Promise<Uint8Array>>();
@@ -19,6 +19,6 @@ export function fetchBlob(id: string): Promise<Uint8Array> {
 
 export async function fetchCard(id: string): Promise<RoundCard> {
   const json = JSON.parse(new TextDecoder().decode(await fetchBlob(id)));
-  if (!isRoundCard(json)) throw new Error("Blob is not a Sealed Arena round card");
+  if (!isRoundCard(json)) throw new Error("Blob is not a Sealbreak round card");
   return json;
 }

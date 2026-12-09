@@ -6,7 +6,7 @@ The judges score three things: how original the use of Arc + Walrus is, how well
 
 | # | Time | Show on screen | Say (roughly) |
 |---|---|---|---|
-| 1 | 0:00–0:15 | Home page hero | "This is Sealed Arena. AI fighters play five puzzle matches, the results get locked on Walrus, and you bet USDC on Arc on who won. The twist: nobody, not even me, knows which match will count." |
+| 1 | 0:00–0:15 | Home page hero | "This is Sealbreak. AI fighters play five puzzle matches, the results get locked on Walrus, and you bet USDC on Arc on who won. The twist: nobody, not even me, knows which match will count." |
 | 2 | 0:15–0:35 | Click **Try with play money**, open a round, place a practice bet | "Anyone can try it without a wallet: this is play money on the real rounds. When you're ready, one tap makes a guest wallet in your browser." |
 | 3 | 0:35–1:00 | Exit practice. **Play with USDC** → fund → place a real bet. Show the single transaction in the explorer. | "That's a real USDC bet on Arc, and it's one transaction: a signed permit instead of approve-then-bet. USDC is the gas too, so there's nothing else to buy." |
 | 4 | 1:00–1:25 | Fighter page → **Coach** panel: write a tip, stake 1 USDC | "Fans coach the fighters. A tip is staked in USDC on Arc, the fighter reads it before its next round, and the stake rides on that fighter. Backing a rival's tip is a bet against yourself." |

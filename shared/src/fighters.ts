@@ -66,7 +66,7 @@ export interface FighterEntry {
 /** A fighter's memory: lessons it wrote itself after each unsealed match. Stored on Walrus. */
 export interface Journal {
   v: 1;
-  kind: "sealed-arena/journal";
+  kind: "sealbreak/journal";
   fighterId: string;
   name: string;
   entries: JournalEntry[];
@@ -91,4 +91,4 @@ export interface JournalEntry {
 }
 
 export const isJournal = (x: unknown): x is Journal =>
-  !!x && typeof x === "object" && (x as Journal).kind === "sealed-arena/journal";
+  !!x && typeof x === "object" && (x as Journal).kind === "sealbreak/journal";

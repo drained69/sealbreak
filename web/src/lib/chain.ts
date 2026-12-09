@@ -1,10 +1,10 @@
 import { createPublicClient, createWalletClient, custom, http, parseAbi, parseSignature, type Address, type EIP1193Provider, type Hash } from "viem";
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { sealedArenaAbi, usdcAbi } from "@sealed-arena/shared";
+import { sealbreakAbi, usdcAbi } from "@sealbreak/shared";
 import { ARENA_ADDRESS, CHAIN, RPC_URL, USDC_ADDRESS } from "../config";
 
 export const publicClient = createPublicClient({ chain: CHAIN, transport: http(RPC_URL), batch: { multicall: false } });
-export const arena = { address: ARENA_ADDRESS, abi: sealedArenaAbi } as const;
+export const arena = { address: ARENA_ADDRESS, abi: sealbreakAbi } as const;
 export const usdc = { address: USDC_ADDRESS, abi: usdcAbi } as const;
 
 declare global {
@@ -139,6 +139,8 @@ export async function payAndCall(account: Address, amount: bigint, fn: "bet" | "
     return await write(account, { ...arena, functionName: `${fn}WithPermit`, args: [...args, ...permit] });
   } catch (e) {
     if ((e as { code?: number }).code === 4001) throw e; // the user said no
+    // A Sealbreak rule said no (betting closed, paused, over the cap...): approving wouldn't help.
+    if ((e as { cause?: { data?: { errorName?: string } } }).cause?.data?.errorName) throw e;
     console.info("Permit path unavailable, falling back to approve + call:", (e as Error).message?.split("\n")[0]);
   }
   await write(account, { ...usdc, functionName: "approve", args: [arena.address, amount] });

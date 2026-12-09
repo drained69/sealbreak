@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Anthropic from "@anthropic-ai/sdk";
-import { ROSTER, playMatch, verifyTranscript } from "@sealed-arena/shared";
+import { ROSTER, playMatch, verifyTranscript } from "@sealbreak/shared";
 import { claudeBrain } from "../src/brains/claude.ts";
 
 type Body = { model: string; system: string; messages: { content: string }[]; output_config: { effort: string; format: { type: string } } };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { verifyRound, type Bundle, type Check, type RoundCard, type RoundOnChain } from "@sealed-arena/shared";
+import { verifyRound, type Bundle, type Check, type RoundCard, type RoundOnChain } from "@sealbreak/shared";
 import { arena, publicClient } from "./chain";
 import { fetchBlob } from "./blobs";
 

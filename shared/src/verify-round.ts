@@ -3,7 +3,7 @@ import { computeCommitment, fighterKey, pickIndex } from "./commitment.ts";
 import { isRoundCard, type CoachTip, type RoundCard } from "./card.ts";
 import { sha256Hex, unseal } from "./seal.ts";
 import { bundleOutcomes, isBundle, verifyBundle, type Bundle, type Check } from "./match.ts";
-import { sealedArenaAbi } from "./abi.ts";
+import { sealbreakAbi } from "./abi.ts";
 import { getGame } from "./games/index.ts";
 
 export interface RoundOnChain {
@@ -54,7 +54,7 @@ export async function verifyRound(opts: {
   fetchBlob: (blobId: string) => Promise<Uint8Array>;
 }): Promise<{ ok: boolean; checks: Check[]; card?: RoundCard; bundle?: Bundle; round: RoundOnChain }> {
   const read = (functionName: string, args: unknown[]) =>
-    opts.publicClient.readContract({ address: opts.arena, abi: sealedArenaAbi, functionName: functionName as never, args: args as never });
+    opts.publicClient.readContract({ address: opts.arena, abi: sealbreakAbi, functionName: functionName as never, args: args as never });
   const round = (await read("getRound", [opts.roundId])) as unknown as RoundOnChain;
   const checks: Check[] = [];
   const push = (label: string, ok: boolean, detail?: string) => (checks.push({ label, ok, detail }), ok);

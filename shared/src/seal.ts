@@ -2,10 +2,10 @@ import { bytesToHex, hexToBytes, type Hex } from "viem";
 
 /**
  * Sealed blob format (what is stored on Walrus):
- *   magic "SARENA1" (7 bytes) || iv (12 bytes) || AES-256-GCM ciphertext+tag
+ *   magic "SEALBRK1" (7 bytes) || iv (12 bytes) || AES-256-GCM ciphertext+tag
  * The 32-byte key is revealed on Arc at unseal time.
  */
-const MAGIC = new TextEncoder().encode("SARENA1");
+const MAGIC = new TextEncoder().encode("SEALBRK1");
 
 const subtle = () => {
   const s = globalThis.crypto?.subtle;
@@ -38,7 +38,7 @@ export async function seal(plaintext: Uint8Array, key: Uint8Array = randomBytes(
 }
 
 export async function unseal(sealed: Uint8Array, key: Hex): Promise<Uint8Array> {
-  for (let i = 0; i < MAGIC.length; i++) if (sealed[i] !== MAGIC[i]) throw new Error("Not a Sealed Arena blob (bad magic)");
+  for (let i = 0; i < MAGIC.length; i++) if (sealed[i] !== MAGIC[i]) throw new Error("Not a Sealbreak blob (bad magic)");
   const iv = sealed.slice(MAGIC.length, MAGIC.length + 12);
   const ct = sealed.slice(MAGIC.length + 12);
   const k = await subtle().importKey("raw", buf(hexToBytes(key)), "AES-GCM", false, ["decrypt"]);

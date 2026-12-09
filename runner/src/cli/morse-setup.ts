@@ -13,7 +13,7 @@ main(async () => {
   const adapter = new KeypairAdapter(keypair, client);
   console.log(`Walrus/Sui ${config.walrusNetwork} · Sui address: ${keypair.toSuiAddress()}`);
 
-  const pub = await createPublication(adapter, cfg, { name: "Sealed Arena", slug: `sealed-arena-${Date.now().toString(36)}` });
+  const pub = await createPublication(adapter, cfg, { name: "Sealbreak", slug: `sealbreak-${Date.now().toString(36)}` });
   console.log(`✔ publication ${pub.publicationId}`);
   await createCollection(adapter, cfg, {
     publicationId: pub.publicationId,

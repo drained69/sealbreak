@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { computeRatings, ROSTER, type MatchRecord } from "@sealed-arena/shared";
+import { computeRatings, ROSTER, type MatchRecord } from "@sealbreak/shared";
 import { useStore } from "../lib/store";
 import { href } from "../lib/router";
 import { Avatar } from "../components/bits";

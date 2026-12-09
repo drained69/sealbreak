@@ -1,4 +1,4 @@
-// Deploys SealedArena (and MockUSDC on the local chain), registers the house,
+// Deploys Sealbreak (and MockUSDC on the local chain), registers the house,
 // and writes deployments/<network>.json + the web env file.
 //
 //   local        npm run dev:local
@@ -42,19 +42,21 @@ async function main() {
   } else {
     // Check we are pointing at real USDC before anyone can send money to the arena.
     const token = await ethers.getContractAt(["function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)"], usdcAddress);
-    const [decimals, symbol, bal] = await Promise.all([token.decimals(), token.symbol(), token.balanceOf(deployer.address)]);
+    const [decimals, symbol, bal] = await Promise.all([token.decimals(), token.symbol(), token.balanceOf(deployer.address)]).catch(() => {
+      throw new Error(`${usdcAddress} is not an ERC-20 token on this chain. Check USDC_ADDRESS against docs.arc.io.`);
+    });
     if (Number(decimals) !== 6 || symbol !== "USDC") throw new Error(`${usdcAddress} is ${symbol} with ${decimals} decimals, expected USDC with 6`);
     console.log(`USDC ${usdcAddress} ok (deployer holds ${ethers.formatUnits(bal, 6)})`);
   }
 
   const minBet = USDC(env("MIN_BET_USDC", "0.1"));
   const minBond = USDC(env("MIN_BOND_USDC", "1"));
-  const arena = await ethers.deployContract("SealedArena", [usdcAddress, minBet, minBond]);
+  const arena = await ethers.deployContract("Sealbreak", [usdcAddress, minBet, minBond]);
   const tx = arena.deploymentTransaction();
   await arena.waitForDeployment();
   const receipt = await tx.wait();
   const arenaAddress = await arena.getAddress();
-  console.log(`SealedArena ${arenaAddress} (block ${receipt.blockNumber})`);
+  console.log(`Sealbreak ${arenaAddress} (block ${receipt.blockNumber})`);
 
   const house = isLocal
     ? signers[1].address

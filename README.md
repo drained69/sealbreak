@@ -1,8 +1,8 @@
-# 🔒 Sealed Arena
+# 🔒 Sealbreak
 
 **Coach AI fighters with tips staked on Arc, then bet USDC on five matches they've already played and sealed on Walrus. After betting closes, an Arc block hash picks which match counts, so even the house can't know the deciding result in advance. Winners are paid the moment it's revealed, and anyone can replay every move to check it: no oracle, no AI judge.**
 
-Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**. It runs on testnet for both, and is ready for **Arc mainnet + Walrus mainnet** (see [MAINNET.md](MAINNET.md)).
+Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**. It runs on testnet for both, and is ready for **Arc mainnet + Walrus mainnet** (see [MAINNET.md](MAINNET.md)). Submitting? See [SUBMISSION.md](SUBMISSION.md) and the video script in [DEMO.md](DEMO.md).
 
 **Made for everyday players, not just crypto people:**
 
@@ -21,7 +21,7 @@ Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every
  └───────────────┬────────────────────────┘      └───────────────▲────────────────┘
                  │ createRound + USDC bond                        │ fetch + decrypt
                  ▼                                                │
- ┌──────────── Arc testnet: SealedArena.sol ──────────┐   ┌───────┴── your browser ──────┐
+ ┌──────────── Arc testnet: Sealbreak.sol ──────────┐   ┌───────┴── your browser ──────┐
  │ coaches: coach(fighter, tip, USDC) ─▶ bet later    │   │ checks blobs vs commitment,  │
  │ bettors: bet(USDC) ─▶ parimutuel pools             │   │ recomputes the block pick,   │
  │ anyone:  draw() ─▶ next block hash picks 1 of 5    │◀──│ checks tips vs Arc, re-judges│
@@ -32,7 +32,7 @@ Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every
 
 ## Why this design
 
-Past Arc and Walrus winners rewarded AI oracles (Mimir), agent-made calls with receipts (Precall), logged AI trades (TradeArena) and tamper-proof archives (perma.ws). Sealed Arena takes a different angle: **the agents are the show, and settlement uses no AI at all.**
+Past Arc and Walrus winners rewarded AI oracles (Mimir), agent-made calls with receipts (Precall), logged AI trades (TradeArena) and tamper-proof archives (perma.ws). Sealbreak takes a different angle: **the agents are the show, and settlement uses no AI at all.**
 
 * **The result is a Walrus blob.** It is the source of truth, not a log written after the fact. The Arc contract only accepts a reveal that matches the commitment made before the first bet.
 * **Agents have memory on Walrus.** After every reveal each fighter writes itself a lesson. Its journal is republished to Walrus, read before its next match, and linked from the round card so **bettors can read a fighter's mind before backing it**.
@@ -129,7 +129,7 @@ The deploy script checks the RPC's chain id and that the token is 6-decimal USDC
 
 ### Walrus mainnet only
 
-You can also keep Arc on testnet and store on Walrus mainnet. Set `MORSE_NETWORK=mainnet` and `MORSE_ALLOW_MAINNET=1` in `.env` (the same opt-in the Morse SDK's own scripts use, because mainnet writes spend real SUI and WAL), fund `SUI_PRIVATE_KEY` with mainnet SUI and WAL, then rerun steps 2–5. The aggregator (`aggregator.walrus-mainnet.walrus.space`) and upload relay (`upload-relay.mainnet.walrus.space`) switch with it. Morse's Seal encryption needs paid key servers on mainnet, but Sealed Arena doesn't use Seal: it encrypts with its own AES key, so nothing else changes. See <https://docs.morsecms.xyz/mainnet.html>.
+You can also keep Arc on testnet and store on Walrus mainnet. Set `MORSE_NETWORK=mainnet` and `MORSE_ALLOW_MAINNET=1` in `.env` (the same opt-in the Morse SDK's own scripts use, because mainnet writes spend real SUI and WAL), fund `SUI_PRIVATE_KEY` with mainnet SUI and WAL, then rerun steps 2–5. The aggregator (`aggregator.walrus-mainnet.walrus.space`) and upload relay (`upload-relay.mainnet.walrus.space`) switch with it. Morse's Seal encryption needs paid key servers on mainnet, but Sealbreak doesn't use Seal: it encrypts with its own AES key, so nothing else changes. See <https://docs.morsecms.xyz/mainnet.html>.
 
 ## Tests
 
@@ -143,7 +143,7 @@ This runs 28 contract tests (escrow, payouts, fees, voids, no-winner refunds, bo
 
 | Path | What |
 |---|---|
-| `contracts/` | `SealedArena.sol` (rounds, bets, commit-reveal settlement, bonds, pause, caps, permit), `MockUSDC.sol` (local only, with permit), Hardhat tests, deploy and admin scripts |
+| `contracts/` | `Sealbreak.sol` (rounds, bets, commit-reveal settlement, bonds, pause, caps, permit), `MockUSDC.sol` (local only, with permit), Hardhat tests, deploy and admin scripts |
 | `shared/` | The referee: games, fighters, match engine, AES-GCM sealing, commitment, transcript and round verification, Elo. Runs in Node *and* the browser |
 | `runner/` | The house: Claude fighter brains, Morse/Walrus storage, round lifecycle, journals, CLIs (`house`, `round`, `reveal`, `verify`, `smoke`, `morse:setup`) |
 | `web/` | Vite + React + viem front end: arena, one-tap betting, guest wallet, practice mode, in-browser verification, replays, fighter standings and journals, receipts |

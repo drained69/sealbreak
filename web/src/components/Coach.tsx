@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { FighterEntry } from "@sealed-arena/shared";
-import { fighterKey } from "@sealed-arena/shared";
+import type { FighterEntry } from "@sealbreak/shared";
+import { fighterKey } from "@sealbreak/shared";
 import { arena, errorMessage, payAndCall, write } from "../lib/chain";
 import { refreshAccount, refreshTips, useStore, type TipView } from "../lib/store";
 import { fmtDuration, fmtUsdc, parseUsdc, short } from "../lib/format";
@@ -23,6 +23,7 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
   try { amt = parseUsdc(amount); } catch { /* invalid */ }
   const len = bytes(text.trim());
   const tooSmall = s.minTip !== undefined && amt < s.minTip;
+  const tooBig = !!s.maxTip && amt > s.maxTip;
   const insufficient = s.balance !== undefined && amt > s.balance;
 
   const send = async () => {
@@ -45,7 +46,7 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
     <div className="panel stack">
       <div className="row between">
         <h3>📣 Coach {f.emoji} {f.name}</h3>
-        <span className="tiny muted">min {s.minTip !== undefined ? fmtUsdc(s.minTip) : "…"} USDC</span>
+        <span className="tiny muted">min {s.minTip !== undefined ? fmtUsdc(s.minTip) : "…"}{s.maxTip ? ` · max ${fmtUsdc(s.maxTip)}` : ""} USDC</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
         Write one strategy tip and back it with USDC. The house feeds the highest-staked tips to {f.name} before its next round. Your stake becomes a bet on {f.name} in that
@@ -66,8 +67,8 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
       {!s.account ? (
         <div className="notice">Connect a wallet to coach. {IS_ARC ? `You'll need ${USDC_LABEL}.` : ""}</div>
       ) : (
-        <button className="btn primary block" disabled={!!busy || len === 0 || len > MAX || amt === 0n || tooSmall || insufficient} onClick={send}>
-          {busy ?? (len === 0 ? "Write a tip" : len > MAX ? "Tip is too long" : tooSmall ? `Minimum tip is ${fmtUsdc(s.minTip!)} USDC` : insufficient ? "Not enough USDC" : `Stake ${amount} USDC on this tip`)}
+        <button className="btn primary block" disabled={!!busy || len === 0 || len > MAX || amt === 0n || tooSmall || tooBig || s.paused || insufficient} onClick={send}>
+          {busy ?? (len === 0 ? "Write a tip" : len > MAX ? "Tip is too long" : s.paused ? "Paused: new tips are off for now" : tooBig ? `Maximum tip is ${fmtUsdc(s.maxTip!)} USDC` : tooSmall ? `Minimum tip is ${fmtUsdc(s.minTip!)} USDC` : insufficient ? "Not enough USDC" : `Stake ${amount} USDC on this tip`)}
         </button>
       )}
       {msg && <div className={`notice ${msg.ok ? "ok" : "err"}`}>{msg.text} {msg.tx && explorerTx(msg.tx) && <Ext href={explorerTx(msg.tx)}>view tx</Ext>}</div>}

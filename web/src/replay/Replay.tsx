@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Transcript } from "@sealed-arena/shared";
+import type { Transcript } from "@sealbreak/shared";
 import { Avatar } from "../components/bits";
 import { Board } from "./Boards";
 

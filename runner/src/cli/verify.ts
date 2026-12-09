@@ -1,7 +1,7 @@
 import { createPublicClient, http, type PublicClient } from "viem";
 import { config } from "../config.ts";
 import { chain } from "../chain.ts";
-import { verifyRound } from "@sealed-arena/shared";
+import { verifyRound } from "@sealbreak/shared";
 import { main, parseArgs } from "./args.ts";
 
 /**

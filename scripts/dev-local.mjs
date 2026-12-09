@@ -54,7 +54,7 @@ run("house", "npx", ["tsx", "src/cli/house.ts", "--open", process.env.HOUSE_OPEN
 run("web", "npx", ["vite", "--port", "5173", "--strictPort"], path.join(root, "web"));
 
 console.log(`
-  🏟️  Sealed Arena (local) is starting…
+  🏟️  Sealbreak (local) is starting…
      web        http://localhost:5173
      chain      http://127.0.0.1:8545  (chain id 31337)
      blobs      http://localhost:8787/v1/blobs/<id>

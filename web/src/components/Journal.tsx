@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isJournal, type FighterEntry, type Journal } from "@sealed-arena/shared";
+import { isJournal, type FighterEntry, type Journal } from "@sealbreak/shared";
 import { fetchBlob } from "../lib/blobs";
 import { blobUrl } from "../config";
 import { href } from "../lib/router";

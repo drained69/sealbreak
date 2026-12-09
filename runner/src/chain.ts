@@ -1,6 +1,6 @@
 import { createPublicClient, createWalletClient, http, type Address, type Chain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { arcMainnet, arcTestnet, localChain, sealedArenaAbi, usdcAbi } from "@sealed-arena/shared";
+import { arcMainnet, arcTestnet, localChain, sealbreakAbi, usdcAbi } from "@sealbreak/shared";
 import { config } from "./config.ts";
 
 export function chain(): Chain {
@@ -14,7 +14,7 @@ export function clients() {
   const account = privateKeyToAccount(config.housePrivateKey);
   const publicClient = createPublicClient({ chain: c, transport: http(config.rpcUrl) });
   const walletClient = createWalletClient({ chain: c, account, transport: http(config.rpcUrl) });
-  const arena = { address: config.arenaAddress, abi: sealedArenaAbi } as const;
+  const arena = { address: config.arenaAddress, abi: sealbreakAbi } as const;
   const usdc = { address: config.usdcAddress, abi: usdcAbi } as const;
   return { chain: c, account, publicClient, walletClient, arena, usdc };
 }

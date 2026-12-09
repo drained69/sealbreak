@@ -2,7 +2,7 @@ import { Avatar, Countdown, DRAW_STYLE, PhaseBadge } from "./bits";
 import { fmtUsdc, payoutMultiple } from "../lib/format";
 import { phaseOf, type RoundView } from "../lib/store";
 import { href } from "../lib/router";
-import type { RoundCard } from "@sealed-arena/shared";
+import type { RoundCard } from "@sealbreak/shared";
 
 export const gameLine = (card: RoundCard) =>
   card.matches.length === 1 ? `${card.matches[0]!.game.emoji} ${card.matches[0]!.game.name}` : `${card.matches.length} sealed ${card.matches.map((m) => m.game.emoji).join("")}`;

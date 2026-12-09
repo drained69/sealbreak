@@ -1,6 +1,6 @@
 # Going live: Arc mainnet + Walrus mainnet
 
-This is the checklist for running Sealed Arena with real USDC on Arc mainnet and real storage on Walrus mainnet. Read it all once before you start. It takes about 30 minutes.
+This is the checklist for running Sealbreak with real USDC on Arc mainnet and real storage on Walrus mainnet. Read it all once before you start. It takes about 30 minutes.
 
 > **Real money.** The contract is unaudited, and betting on outcomes with real money is regulated or banned in many places. Before you open it to the public, check the rules where you and your players are. Keep the default caps low and keep practice mode front and center. For a hackathon demo, a small private test with your own wallets is enough to show it live on mainnet.
 
@@ -63,7 +63,7 @@ Paste the printed `MORSE_PUBLICATION_ID` and `MORSE_PUBLISHER_CAP_ID` into `.env
 npm run deploy:arc-mainnet
 ```
 
-It deploys `SealedArena`, registers the house, sets the coaching rules, turns on the caps and writes:
+It deploys `Sealbreak`, registers the house, sets the coaching rules, turns on the caps and writes:
 
 - `contracts/deployments/arc-mainnet.json`: the addresses, deploy block, house and owner. Commit this file so others can verify rounds.
 - `web/.env.mainnet.local`: the settings for the mainnet website build.

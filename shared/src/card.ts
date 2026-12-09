@@ -1,7 +1,7 @@
 import type { FighterEntry } from "./fighters.ts";
 import type { Hex } from "viem";
 
-/** A coaching tip as given to a fighter (mirrors SealedArena.Tip + the text from the Coached event). */
+/** A coaching tip as given to a fighter (mirrors Sealbreak.Tip + the text from the Coached event). */
 export interface CoachTip {
   tipId: number;
   fighterId: string;
@@ -22,7 +22,7 @@ export interface CardMatch {
 /** Public round card stored on Walrus (unencrypted). Everything a bettor needs, nothing that leaks the result. */
 export interface RoundCard {
   v: 2;
-  kind: "sealed-arena/card";
+  kind: "sealbreak/card";
   title: string;
   fighters: FighterEntry[];
   /** outcomes[i] is the label of on-chain outcome i. */
@@ -40,5 +40,5 @@ export interface RoundCard {
 }
 
 export function isRoundCard(x: unknown): x is RoundCard {
-  return !!x && typeof x === "object" && (x as RoundCard).kind === "sealed-arena/card" && (x as RoundCard).v === 2;
+  return !!x && typeof x === "object" && (x as RoundCard).kind === "sealbreak/card" && (x as RoundCard).v === 2;
 }

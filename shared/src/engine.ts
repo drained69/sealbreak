@@ -115,7 +115,7 @@ export async function playMatch(opts: PlayOptions): Promise<Transcript> {
 
   return {
     v: 1,
-    kind: "sealed-arena/transcript",
+    kind: "sealbreak/transcript",
     nonce: opts.nonce,
     game: { id: game.id, name: game.name },
     seed: opts.seed,

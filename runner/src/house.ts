@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { decodeEventLog, formatUnits, parseUnits, type Hex } from "viem";
 import {
   ROSTER, getGame, GAMES, playMatch, heuristicBrain, seal, sha256Hex, computeCommitment, outcomeLabels, fighterKey,
-  bundleOutcomes, sealedArenaAbi, USDC_DECIMALS, type Brain, type Bundle, type CoachTip, type FighterProfile, type RoundCard,
-} from "@sealed-arena/shared";
+  bundleOutcomes, sealbreakAbi, USDC_DECIMALS, type Brain, type Bundle, type CoachTip, type FighterProfile, type RoundCard,
+} from "@sealbreak/shared";
 import { config } from "./config.ts";
 import { clients, sendAndWait, explorerTx, type Clients } from "./chain.ts";
 import { blobStore, type BlobStore } from "./storage/index.ts";
@@ -127,7 +127,7 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
   );
   const bundle: Bundle = {
     v: 2,
-    kind: "sealed-arena/bundle",
+    kind: "sealbreak/bundle",
     nonce: randomBytes(16).toString("hex"),
     fighters: matches[0]!.fighters,
     coaching,
@@ -171,7 +171,7 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
 
   const card: RoundCard = {
     v: 2,
-    kind: "sealed-arena/card",
+    kind: "sealbreak/card",
     title: roster.map((f) => f.name).join(" vs "),
     fighters: bundle.fighters,
     outcomes: outcomeLabels(bundle.fighters),
@@ -228,7 +228,7 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
     }],
   } as never);
   const created = receipt.logs
-    .map((l) => { try { return decodeEventLog({ abi: sealedArenaAbi, ...l }); } catch { return null; } })
+    .map((l) => { try { return decodeEventLog({ abi: sealbreakAbi, ...l }); } catch { return null; } })
     .find((e) => e?.eventName === "RoundCreated");
   const roundId = String((created?.args as { roundId: bigint }).roundId);
 

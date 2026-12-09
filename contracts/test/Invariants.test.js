@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time, mine } = require("@nomicfoundation/hardhat-toolbox/network-helpers");
 
-const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALED_ARENA_V2"));
+const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALBREAK_V1"));
 const commit = (outcomes, k, h) =>
   ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "uint8[]", "bytes32", "bytes32"], [DOMAIN, outcomes, k, h]));
 const fid = (s) => ethers.encodeBytes32String(s);
@@ -17,7 +17,7 @@ async function setup() {
   const signers = await ethers.getSigners();
   const [, house, ...people] = signers.slice(0, 12);
   const usdc = await ethers.deployContract("MockUSDC");
-  const arena = await ethers.deployContract("SealedArena", [await usdc.getAddress(), 1, 0]);
+  const arena = await ethers.deployContract("Sealbreak", [await usdc.getAddress(), 1, 0]);
   const A = await arena.getAddress();
   await arena.setHouse(house.address, true);
   await arena.setCoaching(1, 2500);
@@ -28,7 +28,7 @@ async function setup() {
   return { house, people, usdc, arena, A };
 }
 
-describe("SealedArena invariants (randomised)", () => {
+describe("Sealbreak invariants (randomised)", () => {
   for (const seed of [42, 7, 2026]) {
     it(`never pays out more than it holds: bundles, picks, coaches, every ending (seed ${seed})`, async function () {
       this.timeout(180000);

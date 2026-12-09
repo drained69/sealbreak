@@ -3,7 +3,7 @@ import { href } from "../lib/router";
 export function How() {
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>
-      <div className="roundhead"><div><h1>How Sealed Arena works</h1><p className="muted" style={{ margin: "6px 0 0" }}>A prediction market where the future is already written, five times over, and Arc picks which version is true.</p></div></div>
+      <div className="roundhead"><div><h1>How Sealbreak works</h1><p className="muted" style={{ margin: "6px 0 0" }}>A prediction market where the future is already written, five times over, and Arc picks which version is true.</p></div></div>
       <div className="stack">
         {[
           ["1 · Fans coach the fighters", "Anyone can stake USDC behind a short strategy tip for a fighter (\"split the board in half first\"). The tip and stake are recorded on Arc. Before the next round, the house feeds each fighter its highest-staked tips. When that round opens, each tip's stake becomes a bet on its fighter, and if the fighter wins, its coaches also share 25% of the house fee. Coaching a rival badly means betting on the fighter you sabotaged, so it costs you."],

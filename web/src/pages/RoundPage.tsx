@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
-import type { RoundCard } from "@sealed-arena/shared";
+import type { RoundCard } from "@sealbreak/shared";
 import { arena, errorMessage, payAndCall, publicClient, write } from "../lib/chain";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../lib/store";
 import { useVerification } from "../lib/verify";
@@ -90,6 +90,7 @@ function BetPanel({ v }: { v: RoundView }) {
   try { amt = parseUsdc(amount); } catch { /* invalid input */ }
   const total = v.r.totalPool;
   const tooSmall = !play && s.minBet !== undefined && amt < s.minBet;
+  const tooBig = !play && !!s.maxBet && amt > s.maxBet;
   const insufficient = play ? amt > practice.balance : s.balance !== undefined && amt > s.balance;
   const myPractice = practice.bets.filter((b) => b.roundId === v.id);
   const projected = sel === null || amt === 0n ? null
@@ -122,7 +123,7 @@ function BetPanel({ v }: { v: RoundView }) {
     <div className="panel stack">
       <div className="row between">
         <h2>{open ? "Pick your winner" : "Market"}</h2>
-        <span className="muted small">pool {fmtUsdc(total)} USDC · fee {(v.r.feeBps / 100).toFixed(1)}%</span>
+        <span className="muted small">pool {fmtUsdc(total)} USDC · fee {(v.r.feeBps / 100).toFixed(1)}%{s.maxBet ? ` · max bet ${fmtUsdc(s.maxBet)}` : ""}</span>
       </div>
       <div className="grid" style={{ gap: 8 }}>
         {card.outcomes.map((label, i) => {
@@ -160,7 +161,7 @@ function BetPanel({ v }: { v: RoundView }) {
           </div>
           <div className="row between wrapflex">
             <div className="chips">
-              {["1", "5", "10", "25", "100"].map((x) => <button key={x} className="btn small" onClick={() => setAmount(x)}>{x}</button>)}
+              {["1", "5", "10", "25", "100"].filter((x) => play || !s.maxBet || parseUsdc(x) <= s.maxBet).map((x) => <button key={x} className="btn small" onClick={() => setAmount(x)}>{x}</button>)}
             </div>
             {projected !== null && <span className="small muted">if it wins: <b style={{ color: "var(--good)" }}>≈{(projected / 1e6).toFixed(2)} USDC</b></span>}
           </div>
@@ -170,8 +171,8 @@ function BetPanel({ v }: { v: RoundView }) {
               Or <button className="link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit" }} onClick={() => setPractice(true)}>try it with play money first</button>.
             </div>
           ) : (
-            <button className={`btn block ${play ? "practice" : "primary"}`} disabled={sel === null || amt === 0n || tooSmall || insufficient || !!busy} onClick={place}>
-              {busy ?? (sel === null ? "Choose who wins" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : insufficient ? (play ? "Not enough play money" : "Not enough USDC")
+            <button className={`btn block ${play ? "practice" : "primary"}`} disabled={sel === null || amt === 0n || tooSmall || tooBig || insufficient || (!play && s.paused) || !!busy} onClick={place}>
+              {busy ?? (sel === null ? "Choose who wins" : (!play && s.paused) ? "Paused: new bets are off for now" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : tooBig ? `Maximum bet is ${fmtUsdc(s.maxBet!)} USDC` : insufficient ? (play ? "Not enough play money" : "Not enough USDC")
                 : play ? `🎮 Practice bet ${amount} on ${card.outcomes[sel]}` : `Bet ${amount} USDC on ${card.outcomes[sel]}`)}
             </button>
           )}

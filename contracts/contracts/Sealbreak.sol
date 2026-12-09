@@ -8,7 +8,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {IERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol";
 
-/// @title Sealed Arena
+/// @title Sealbreak
 /// @notice Parimutuel USDC markets on AI agent matches that were played *before*
 ///         betting opened, with two twists:
 ///
@@ -34,10 +34,10 @@ import {IERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/IERC2
 ///      reveals, picks or refunds), and cap the size of a single bet or tip. Bets and
 ///      tips also come in EIP-2612 permit flavours, so a first bet is one signature +
 ///      one transaction instead of approve + bet.
-contract SealedArena is Ownable, Pausable, ReentrancyGuard {
+contract Sealbreak is Ownable, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    bytes32 public constant DOMAIN = keccak256("SEALED_ARENA_V2");
+    bytes32 public constant DOMAIN = keccak256("SEALBREAK_V1");
     uint8 public constant MAX_OUTCOMES = 8;
     uint8 public constant MAX_MATCHES = 8;
     uint8 public constant VOID = type(uint8).max;

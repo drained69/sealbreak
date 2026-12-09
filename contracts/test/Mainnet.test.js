@@ -3,14 +3,14 @@ const { ethers } = require("hardhat");
 const { time, loadFixture, mine } = require("@nomicfoundation/hardhat-toolbox/network-helpers");
 
 const USDC = (n) => ethers.parseUnits(String(n), 6);
-const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALED_ARENA_V2"));
+const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALBREAK_V1"));
 const fid = (s) => ethers.encodeBytes32String(s);
 const commit = (o, k, h) => ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["bytes32", "uint8[]", "bytes32", "bytes32"], [DOMAIN, o, k, h]));
 
 async function deploy() {
   const [owner, house, alice, bob] = await ethers.getSigners();
   const usdc = await ethers.deployContract("MockUSDC");
-  const arena = await ethers.deployContract("SealedArena", [await usdc.getAddress(), USDC(1), 0]);
+  const arena = await ethers.deployContract("Sealbreak", [await usdc.getAddress(), USDC(1), 0]);
   await arena.setHouse(house.address, true);
   for (const s of [house, alice, bob]) await usdc.mint(s.address, USDC(1000));
   await usdc.connect(house).approve(await arena.getAddress(), ethers.MaxUint256);
@@ -35,7 +35,7 @@ async function sign(ctx, who, amount, deadline) {
   return ethers.Signature.from(sig);
 }
 
-describe("SealedArena mainnet features", () => {
+describe("Sealbreak mainnet features", () => {
   it("betWithPermit: one transaction, no prior approve", async () => {
     const ctx = await loadFixture(deploy);
     const r = await open(ctx);

@@ -3,7 +3,7 @@ import { getGame, type Attempt, type AttemptScore, type GameDef, type Turn } fro
 import type { FighterEntry } from "./fighters.ts";
 import type { CoachTip } from "./card.ts";
 
-/** Outcome index meaning "void": every bet is refunded. Mirrors SealedArena.VOID. Unused by normal play. */
+/** Outcome index meaning "void": every bet is refunded. Mirrors Sealbreak.VOID. Unused by normal play. */
 export const VOID_OUTCOME = 255;
 
 /** On-chain outcome index of the "Draw" market option: always one past the last fighter. */
@@ -14,7 +14,7 @@ export const outcomeLabels = (fighters: { name: string }[]) => [...fighters.map(
 
 export interface Transcript {
   v: 1;
-  kind: "sealed-arena/transcript";
+  kind: "sealbreak/transcript";
   /** Random nonce so two transcripts never collide. */
   nonce: string;
   game: { id: string; name: string };
@@ -151,7 +151,7 @@ export function verifyTranscript(t: Transcript): { ok: boolean; checks: Check[];
 /** What is sealed on Walrus: several matches between the same fighters. One of them will count. */
 export interface Bundle {
   v: 2;
-  kind: "sealed-arena/bundle";
+  kind: "sealbreak/bundle";
   nonce: string;
   fighters: FighterEntry[];
   /** Tips every fighter read before playing (the same tips for every match in the bundle). */
@@ -161,7 +161,7 @@ export interface Bundle {
 }
 
 export const isBundle = (x: unknown): x is Bundle =>
-  !!x && typeof x === "object" && (x as Bundle).kind === "sealed-arena/bundle" && Array.isArray((x as Bundle).matches);
+  !!x && typeof x === "object" && (x as Bundle).kind === "sealbreak/bundle" && Array.isArray((x as Bundle).matches);
 
 export const bundleOutcomes = (b: Bundle) => b.matches.map((m) => m.result.outcome);
 

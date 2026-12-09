@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { formatUnits } from "viem";
-import { getGame, ROSTER, USDC_DECIMALS, type Bundle, type Journal, type JournalEntry, type Transcript } from "@sealed-arena/shared";
+import { getGame, ROSTER, USDC_DECIMALS, type Bundle, type Journal, type JournalEntry, type Transcript } from "@sealbreak/shared";
 import { config } from "./config.ts";
 import { claudeAvailable } from "./brains/claude.ts";
 import type { BlobStore } from "./storage/index.ts";
@@ -60,7 +60,7 @@ async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, pl
       model: config.fighterModel,
       max_tokens: 2000,
       output_config: { effort: "low" },
-      system: `${persona}\nYou are writing in your private fight journal after a Sealed Arena match. Write ONE lesson (max 30 words) that would help you win the next match. Plain text only, first person, no preamble.`,
+      system: `${persona}\nYou are writing in your private fight journal after a Sealbreak match. Write ONE lesson (max 30 words) that would help you win the next match. Plain text only, first person, no preamble.`,
       messages: [{
         role: "user",
         content: `Game: ${t.game.name}\nRules: ${getGame(t.game.id).rules(t.publicInfo)}\nThe secret was: ${JSON.stringify(t.secret)}\nYour moves:\n${moves}\n\nResult: ${t.result.summary} You placed ${place} of ${t.fighters.length}.${tips.length ? `\nYour coaches had told you: ${tips.map((x) => JSON.stringify(x)).join("; ")}. Say whether their advice helped.` : ""}`,
@@ -100,7 +100,7 @@ export async function writeJournals(bundle: Bundle, pick: number, roundId: numbe
       counted: { match: pick + 1, of: bundle.matches.length, winsInBundle: bundle.matches.filter((m) => m.result.outcome === fi).length },
       ...(tips.length ? { tips } : {}),
     };
-    const cur = idx[f.id] ?? { journal: { v: 1, kind: "sealed-arena/journal", fighterId: f.id, name: f.name, entries: [] } as Journal };
+    const cur = idx[f.id] ?? { journal: { v: 1, kind: "sealbreak/journal", fighterId: f.id, name: f.name, entries: [] } as Journal };
     if (cur.journal.entries.some((e) => e.roundId === roundId)) continue;
     cur.journal.entries = [...cur.journal.entries, entry].slice(-50);
     const blob = await store.put(new TextEncoder().encode(JSON.stringify(cur.journal, null, 2)), {

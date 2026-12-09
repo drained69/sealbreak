@@ -1,4 +1,4 @@
-import { arcMainnet, arcTestnet, localChain, ARC_USDC_ADDRESS } from "@sealed-arena/shared";
+import { arcMainnet, arcTestnet, localChain, ARC_USDC_ADDRESS } from "@sealbreak/shared";
 import type { Address } from "viem";
 
 const e = import.meta.env;

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { hexToString, type Address } from "viem";
-import type { RoundCard, RoundOnChain } from "@sealed-arena/shared";
+import type { RoundCard, RoundOnChain } from "@sealbreak/shared";
 import { arena, guestAccount, publicClient, usdc } from "./chain";
 import { fetchCard } from "./blobs";
 import { settlePractice } from "./practice";
@@ -45,6 +45,10 @@ interface State {
   allowance?: bigint;
   minBet?: bigint;
   minTip?: bigint;
+  /** 0 = no cap. */
+  maxBet?: bigint;
+  maxTip?: bigint;
+  paused?: boolean;
   tips: Map<number, TipView>;
   /** Bumps every second so countdowns re-render. */
   tick: number;
@@ -84,9 +88,12 @@ export async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const [count, minBet] = await Promise.all([
+    const [count, minBet, maxBet, maxTip, paused] = await Promise.all([
       publicClient.readContract({ ...arena, functionName: "roundCount" }) as Promise<bigint>,
       state.minBet === undefined ? (publicClient.readContract({ ...arena, functionName: "minBet" }) as Promise<bigint>) : Promise.resolve(state.minBet),
+      publicClient.readContract({ ...arena, functionName: "maxBet" }) as Promise<bigint>,
+      publicClient.readContract({ ...arena, functionName: "maxTip" }) as Promise<bigint>,
+      publicClient.readContract({ ...arena, functionName: "paused" }) as Promise<boolean>,
     ]);
     const ids: number[] = [];
     for (let i = Number(count); i >= 1; i--) {
@@ -97,7 +104,7 @@ export async function refresh() {
     const [loaded, tips] = await Promise.all([Promise.all(ids.map((id) => loadRound(id).catch(() => undefined))), loadTips()]);
     const rounds = new Map(state.rounds);
     loaded.forEach((v) => v && rounds.set(v.id, v));
-    set({ rounds, tips, loaded: true, error: undefined, minBet });
+    set({ rounds, tips, loaded: true, error: undefined, minBet, maxBet, maxTip, paused });
     settlePractice(rounds);
     if (state.account) await refreshAccount();
   } catch (e) {

@@ -15,7 +15,7 @@ import { Ext } from "./components/bits";
 
 export function App() {
   const route = useRoute();
-  useStore();
+  const s = useStore();
   const practice = usePractice();
   useEffect(() => { window.scrollTo(0, 0); }, [route.name, (route as { id?: unknown }).id]);
   const active = (n: Route["name"][]) => (n.includes(route.name) ? "active" : "");
@@ -28,7 +28,7 @@ export function App() {
     <>
       <nav className="nav">
         <div className="wrap">
-          <a className="logo" href={href("")}><span className="mark">🔒</span>Sealed Arena</a>
+          <a className="logo" href={href("")}><span className="mark">🔒</span>Sealbreak</a>
           <div className="navlinks">
             <a className={active(["home", "round"])} href={href("")}>Arena</a>
             <a className={active(["fighters", "fighter"])} href={href("fighters")}>Fighters</a>
@@ -40,6 +40,7 @@ export function App() {
           {!practice.on && <WalletButton />}
         </div>
       </nav>
+      {s.paused && <div className="pausebar">⏸ New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
       <main>
         {route.name === "home" && <Home />}
         {route.name === "round" && <RoundPage id={route.id} />}
@@ -51,7 +52,7 @@ export function App() {
       </main>
       <div className="wrap">
         <footer className="footer">
-          <span>Sealed Arena · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : NETWORK === "arc" ? " (testnet)" : " (mainnet)"}</span>
+          <span>Sealbreak · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : NETWORK === "arc" ? " (testnet)" : " (mainnet)"}</span>
           <span>Arena contract <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
         </footer>
       </div>

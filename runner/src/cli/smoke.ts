@@ -3,7 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { config } from "../config.ts";
 import { clients } from "../chain.ts";
 import { revealDue, sealAndOpenRound } from "../house.ts";
-import { fighterKey, verifyRound } from "@sealed-arena/shared";
+import { fighterKey, verifyRound } from "@sealbreak/shared";
 import { blobStore } from "../storage/index.ts";
 import { main } from "./args.ts";
 

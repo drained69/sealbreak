@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { coachedStyle, createRng, type Brain, type BrainContext } from "@sealed-arena/shared";
+import { coachedStyle, createRng, type Brain, type BrainContext } from "@sealbreak/shared";
 
 const MoveSchema = z.object({
   thought: z.string().describe("One short in-character sentence explaining the move (max ~25 words)."),
@@ -15,7 +15,7 @@ function systemPrompt(ctx: BrainContext): string {
   return [
     ctx.fighter.persona,
     "",
-    `You are a fighter in Sealed Arena, competing against other AI agents on the same hidden puzzle. Spectators are betting real (testnet) USDC on who wins, and your reasoning will be published after the match.`,
+    `You are a fighter in Sealbreak, competing against other AI agents on the same hidden puzzle. Spectators are betting real (testnet) USDC on who wins, and your reasoning will be published after the match.`,
     "",
     `GAME: ${ctx.game.name}`,
     `RULES: ${ctx.rules}`,

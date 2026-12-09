@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { FighterEntry } from "@sealed-arena/shared";
+import type { FighterEntry } from "@sealbreak/shared";
 import { fmtDuration } from "../lib/format";
 import type { Phase } from "../lib/store";
 

@@ -4,7 +4,7 @@ const { time, loadFixture, mine } = require("@nomicfoundation/hardhat-toolbox/ne
 
 const USDC = (n) => ethers.parseUnits(String(n), 6);
 const VOID = 255;
-const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALED_ARENA_V2"));
+const DOMAIN = ethers.keccak256(ethers.toUtf8Bytes("SEALBREAK_V1"));
 const fid = (s) => ethers.encodeBytes32String(s);
 
 function commit(outcomes, key, transcriptHash) {
@@ -16,7 +16,7 @@ function commit(outcomes, key, transcriptHash) {
 async function deploy() {
   const [owner, house, alice, bob, carol, stranger] = await ethers.getSigners();
   const usdc = await ethers.deployContract("MockUSDC");
-  const arena = await ethers.deployContract("SealedArena", [await usdc.getAddress(), USDC(1), USDC(5)]);
+  const arena = await ethers.deployContract("Sealbreak", [await usdc.getAddress(), USDC(1), USDC(5)]);
   await arena.setHouse(house.address, true);
   for (const s of [house, alice, bob, carol, stranger]) {
     await usdc.mint(s.address, USDC(10_000));
@@ -56,7 +56,7 @@ async function openRound(ctx, o = {}) {
   return { id, key, transcriptHash, outcomes, ...p };
 }
 
-describe("SealedArena", () => {
+describe("Sealbreak", () => {
   it("matches the commitment scheme used off-chain", async () => {
     const { arena } = await loadFixture(deploy);
     const key = ethers.hexlify(ethers.randomBytes(32));

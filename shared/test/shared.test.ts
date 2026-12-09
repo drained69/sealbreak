@@ -87,7 +87,7 @@ test("seal / unseal round-trip, wrong key fails", async () => {
 });
 
 test("commitment matches the Solidity implementation (vector from the hardhat test)", () => {
-  // Same formula as SealedArena.computeCommitment; cross-checked on-chain by contracts/test.
+  // Same formula as Sealbreak.computeCommitment; cross-checked on-chain by contracts/test.
   const key = ("0x" + "ab".repeat(32)) as `0x${string}`;
   const h = ("0x" + "cd".repeat(32)) as `0x${string}`;
   const c = computeCommitment([1, 0, 2, 255, 1], key, h);
@@ -101,8 +101,8 @@ test("commitment matches the Solidity implementation (vector from the hardhat te
   assert.equal(picks.size, 5);
 });
 
-// From SealedArena.computeCommitment([1, 0, 2, 255, 1], 0xab.., 0xcd..) on hardhat.
-const COMMITMENT_VECTOR = "0x016316590c7af51bfe8fede9dcef3466b9e310f9a30faddaff93c78a007225e6";
+// From Sealbreak.computeCommitment([1, 0, 2, 255, 1], 0xab.., 0xcd..) on hardhat.
+const COMMITMENT_VECTOR = "0x57176610b618e1769ae14fc3caced827e2dcb2ae68d6f372d9264abe5de8f6e3";
 
 test("coached style: stake-weighted keywords steer the built-in brains", () => {
   assert.equal(coachedStyle([], "chaotic"), "chaotic");
@@ -118,7 +118,7 @@ test("bundle verification: every sealed match is re-refereed, tampering is caugh
   const matches = await Promise.all(
     ["deep-dive", "codebreaker", "treasure-grid"].map((gameId, i) => playMatch({ gameId, seed: `seed-${i}`, nonce: `n${i}`, fighters })),
   );
-  const bundle: Bundle = { v: 2, kind: "sealed-arena/bundle", nonce: "x", fighters: matches[0]!.fighters, coaching: [], matches, playedAt: new Date().toISOString() };
+  const bundle: Bundle = { v: 2, kind: "sealbreak/bundle", nonce: "x", fighters: matches[0]!.fighters, coaching: [], matches, playedAt: new Date().toISOString() };
   assert.ok(isBundle(bundle));
   assert.equal(verifyBundle(bundle).ok, true);
   assert.deepEqual(bundleOutcomes(bundle), matches.map((m) => m.result.outcome));

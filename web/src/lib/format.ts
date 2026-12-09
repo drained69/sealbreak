@@ -1,5 +1,5 @@
 import { formatUnits, parseUnits } from "viem";
-import { USDC_DECIMALS } from "@sealed-arena/shared";
+import { USDC_DECIMALS } from "@sealbreak/shared";
 
 export const fmtUsdc = (v: bigint, dp = 2) => {
   const n = Number(formatUnits(v, USDC_DECIMALS));
