@@ -59,6 +59,14 @@ Paste the printed `MORSE_PUBLICATION_ID` and `MORSE_PUBLISHER_CAP_ID` into `.env
 
 ## 4. Deploy the arena
 
+You can deploy on Arc before setting up Sui and Walrus: the deploy only touches Arc. First see what it will cost at today's gas price. This sends nothing:
+
+```bash
+DRY_RUN=1 npm run deploy:arc-mainnet
+```
+
+It prints the estimated cost and the deployer's balance. The real deploy also refuses to start if the deployer can't pay for all of it, so a deploy never stops halfway for lack of gas.
+
 ```bash
 npm run deploy:arc-mainnet
 ```

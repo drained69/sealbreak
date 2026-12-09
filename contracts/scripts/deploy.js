@@ -27,7 +27,7 @@ async function main() {
   console.log(`Deploying to ${network.name} (chain ${chainId}) as ${deployer.address}`);
 
   if (isMainnet) {
-    if (env("CONFIRM_MAINNET") !== "1") throw new Error("Arc mainnet moves real USDC. Read MAINNET.md, then rerun with CONFIRM_MAINNET=1.");
+    if (env("CONFIRM_MAINNET") !== "1" && env("DRY_RUN") !== "1") throw new Error("Arc mainnet moves real USDC. Read MAINNET.md, then rerun with CONFIRM_MAINNET=1.");
     if (chainId !== network.config.chainId) throw new Error(`RPC reports chain ${chainId}, expected ${network.config.chainId}`);
     if (chainId === 5042002) throw new Error("That RPC is Arc testnet, not mainnet");
   }
@@ -51,6 +51,24 @@ async function main() {
 
   const minBet = USDC(env("MIN_BET_USDC", "0.1"));
   const minBond = USDC(env("MIN_BOND_USDC", "1"));
+
+  // Pre-flight: what will this cost, and can the deployer pay for all of it?
+  // (On Arc the native gas token is USDC with 18 decimals.)
+  if (!isLocal) {
+    const factory = await ethers.getContractFactory("Sealbreak");
+    const deployGas = await ethers.provider.estimateGas({ ...(await factory.getDeployTransaction(usdcAddress, minBet, minBond)), from: deployer.address });
+    const totalGas = deployGas + 200_000n; // + setHouse, setCoaching, setCaps
+    const fee = await ethers.provider.getFeeData();
+    const price = fee.maxFeePerGas ?? fee.gasPrice;
+    const worstCase = totalGas * price;
+    const likely = totalGas * (fee.gasPrice ?? price);
+    const native = await ethers.provider.getBalance(deployer.address);
+    const fmt = (v) => Number(ethers.formatUnits(v, 18)).toFixed(4);
+    console.log(`Gas: ~${totalGas} at ${ethers.formatUnits(fee.gasPrice ?? price, "gwei")} gwei → about ${fmt(likely)} USDC (budget up to ${fmt(worstCase)}); deployer has ${fmt(native)}`);
+    if (env("DRY_RUN") === "1") { console.log("DRY_RUN=1: nothing was sent."); return; }
+    if (native < worstCase) throw new Error(`Not enough USDC for gas: need up to ${fmt(worstCase)}, deployer has ${fmt(native)}. Top up the deployer, then rerun.`);
+  }
+
   const arena = await ethers.deployContract("Sealbreak", [usdcAddress, minBet, minBond]);
   const tx = arena.deploymentTransaction();
   await arena.waitForDeployment();

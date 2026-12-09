@@ -249,7 +249,6 @@ contract Sealbreak is Ownable, Pausable, ReentrancyGuard {
             revert BadTip();
         }
         if (isHouse[msg.sender]) revert HouseCannotBet();
-        usdc.safeTransferFrom(msg.sender, address(this), amount);
         tipId = ++tipCount;
         _tips[tipId] = Tip({
             coach: msg.sender,
@@ -261,6 +260,7 @@ contract Sealbreak is Ownable, Pausable, ReentrancyGuard {
             text: text
         });
         emit Coached(tipId, fighterId, msg.sender, amount, text);
+        usdc.safeTransferFrom(msg.sender, address(this), amount);
     }
 
     /// @notice Take back a tip the house never used.
@@ -268,8 +268,8 @@ contract Sealbreak is Ownable, Pausable, ReentrancyGuard {
         Tip storage t = _tips[tipId];
         if (t.coach != msg.sender || t.roundId != 0 || block.timestamp < t.createdAt + TIP_LOCK) revert BadTip();
         t.roundId = TIP_WITHDRAWN;
-        usdc.safeTransfer(msg.sender, t.amount);
         emit TipWithdrawn(tipId);
+        usdc.safeTransfer(msg.sender, t.amount);
     }
 
     // ---------------------------------------------------------------- house
@@ -453,13 +453,12 @@ contract Sealbreak is Ownable, Pausable, ReentrancyGuard {
         if (amount < minBet || amount == 0 || (maxBet != 0 && amount > maxBet)) revert BadParams();
         if (msg.sender == r.house) revert HouseCannotBet();
 
-        usdc.safeTransferFrom(msg.sender, address(this), amount);
         _stakes[roundId][msg.sender][outcome] += amount;
         totalStakeOf[roundId][msg.sender] += amount;
         _outcomePools[roundId][outcome] += amount;
         r.totalPool += amount;
-
         emit BetPlaced(roundId, msg.sender, outcome, amount);
+        usdc.safeTransferFrom(msg.sender, address(this), amount);
     }
 
     function claim(uint256 roundId) external nonReentrant returns (uint256 amount) {
