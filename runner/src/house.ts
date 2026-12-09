@@ -8,7 +8,8 @@ import { config } from "./config.ts";
 import { clients, sendAndWait, explorerTx, type Clients } from "./chain.ts";
 import { blobStore, type BlobStore } from "./storage/index.ts";
 import { claudeAvailable, claudeBrain } from "./brains/claude.ts";
-import { archiveTranscript, loadLedger, upsertRecord, type SealedRecord } from "./state.ts";
+import { archiveTranscript, loadLedger, readTranscript, upsertRecord, type SealedRecord } from "./state.ts";
+import { loadJournals, memoryFor, writeJournals } from "./journals.ts";
 
 const log = (msg: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 const now = () => Math.floor(Date.now() / 1000);
@@ -55,11 +56,19 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
   log(`🥊 ${game.emoji} ${game.name}: ${roster.map((f) => `${f.emoji} ${f.name}`).join(" vs ")}  (brain: ${model})`);
 
   // 1. Play the match. Nobody can bet yet, and nobody will see this until reveal.
+  //    Each fighter brings its journal: lessons it wrote after earlier unsealed matches.
+  const journals = await loadJournals();
   const transcript = await playMatch({
     gameId: game.id,
     seed,
     nonce: randomBytes(16).toString("hex"),
-    fighters: roster.map((profile) => ({ profile, model, brain })),
+    fighters: roster.map((profile) => ({
+      profile,
+      model,
+      brain,
+      memory: memoryFor(journals, profile.id, game.id),
+      journalBlobId: journals[profile.id]?.blobId,
+    })),
     onTurn: (f, t, i) => log(`   ${f.emoji} ${f.name.padEnd(13)} #${i + 1} ${t.move.padEnd(6)} → ${t.feedbackText}`),
   });
   log(`🏁 ${transcript.result.summary}`);
@@ -160,8 +169,9 @@ const fmtRefs = (refs: Record<string, string>) =>
   Object.keys(refs).length ? `(${Object.entries(refs).map(([k, v]) => `${k}=${v}`).join(", ")})` : "";
 
 /** Reveal every round whose betting has closed. Returns how many were revealed. */
-export async function revealDue(deps?: { cl?: Clients }) {
+export async function revealDue(deps?: { cl?: Clients; store?: BlobStore }) {
   const cl = deps?.cl ?? clients();
+  let store = deps?.store;
   const ledger = await loadLedger();
   let revealed = 0;
   // Hardhat only advances block time when a block is mined; nudge it so eth_call sees "now".
@@ -190,6 +200,14 @@ export async function revealDue(deps?: { cl?: Clients }) {
       log(`🔓 round #${rec.roundId} unsealed: ${rec.summary}  ${explorerTx(receipt.transactionHash)}`);
     } catch (e) {
       log(`⚠ reveal #${rec.roundId} failed: ${(e as Error).message.split("\n")[0]}`);
+      continue;
+    }
+    // Now that the result is public, every fighter reflects on it.
+    try {
+      store ??= await blobStore();
+      await writeJournals(JSON.parse(await readTranscript(rec.commitment)), Number(rec.roundId), store, log);
+    } catch (e) {
+      log(`⚠ journals for #${rec.roundId} failed: ${(e as Error).message.split("\n")[0]}`);
     }
   }
   return revealed;

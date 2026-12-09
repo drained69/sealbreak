@@ -4,6 +4,7 @@ import { useStore } from "../lib/store";
 import { href } from "../lib/router";
 import { Avatar } from "../components/bits";
 import { RoundTile } from "../components/RoundTile";
+import { FullJournal } from "../components/Journal";
 
 function useMatches(): MatchRecord[] {
   const s = useStore();
@@ -64,6 +65,8 @@ export function FighterPage({ id }: { id: string }) {
         </div>
       </div>
       {profile && <div className="panel"><h3>Persona</h3><p className="muted" style={{ marginBottom: 0 }}>{profile.persona}</p><p className="tiny faint" style={{ marginBottom: 0 }}>Fallback brain when the model is unavailable: <b>{profile.style}</b>.</p></div>}
+      <div className="section"><h2>Memory</h2></div>
+      <FullJournal blobId={rounds.map((v) => v.card?.fighters.find((x) => x.id === id)?.journalBlobId).find(Boolean)} />
       <div className="section"><h2>Matches<span className="count">{rounds.length}</span></h2></div>
       {rounds.length ? <div className="grid g3">{rounds.map((v) => <RoundTile key={v.id} v={v} />)}</div> : <div className="empty">No matches yet.</div>}
     </div>

@@ -11,6 +11,8 @@ export interface BrainContext {
   turns: Turn[];
   turnNumber: number;
   fighter: FighterProfile;
+  /** Lessons from the fighter's journal (its memory across matches). */
+  memory: string[];
 }
 
 export interface BrainMove {
@@ -37,7 +39,7 @@ export interface PlayOptions {
   gameId: string;
   seed: string;
   nonce: string;
-  fighters: { profile: FighterProfile; model: string; brain: Brain }[];
+  fighters: { profile: FighterProfile; model: string; brain: Brain; memory?: string[]; journalBlobId?: string }[];
   onTurn?: (fighter: FighterProfile, turn: Turn, index: number) => void;
 }
 
@@ -53,7 +55,7 @@ export async function playMatch(opts: PlayOptions): Promise<Transcript> {
       const turns: Turn[] = [];
       for (let i = 0; i < game.maxTurns; i++) {
         const t0 = Date.now();
-        const choice = await f.brain({ game, publicInfo, rules, moveFormat, turns: [...turns], turnNumber: i + 1, fighter: f.profile });
+        const choice = await f.brain({ game, publicInfo, rules, moveFormat, turns: [...turns], turnNumber: i + 1, fighter: f.profile, memory: f.memory ?? [] });
         const move = choice.move.slice(0, 64);
         const j = game.judge(secret, publicInfo, move);
         const turn: Turn = {
@@ -80,6 +82,7 @@ export async function playMatch(opts: PlayOptions): Promise<Transcript> {
     emoji: f.profile.emoji,
     color: f.profile.color,
     model: f.model,
+    ...(f.journalBlobId ? { journalBlobId: f.journalBlobId } : {}),
   }));
 
   return {

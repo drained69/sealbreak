@@ -1,6 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod/v4";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 import { createRng, type Brain, type BrainContext } from "@sealed-arena/shared";
 
 const MoveSchema = z.object({
@@ -17,6 +20,10 @@ function systemPrompt(ctx: BrainContext): string {
     `GAME: ${ctx.game.name}`,
     `RULES: ${ctx.rules}`,
     `MOVE FORMAT: ${ctx.moveFormat}`,
+    "",
+    ...(ctx.memory.length
+      ? ["", "LESSONS FROM YOUR JOURNAL (you wrote these after past matches; use what helps):", ...ctx.memory.map((m) => `- ${m}`)]
+      : []),
     "",
     "Use every piece of feedback so far: never make a move that contradicts it unless your persona is deliberately gambling. An invalid move wastes a turn.",
     'Reply with JSON only: {"thought": "...", "move": "..."}.',
@@ -69,7 +76,10 @@ export function claudeBrain(opts: { model: string; seed: string; log?: (msg: str
   };
 }
 
-/** True when the Anthropic SDK can find credentials. */
+/** True when the Anthropic SDK is likely to find credentials (env vars or an `ant auth login` profile). */
 export function claudeAvailable(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE);
+  return Boolean(
+    process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE ||
+      existsSync(path.join(homedir(), ".config", "anthropic")),
+  );
 }

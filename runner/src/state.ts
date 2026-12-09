@@ -54,3 +54,7 @@ export async function archiveTranscript(name: string, json: string) {
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, `${name}.json`), json, { mode: 0o600 });
 }
+
+export async function readTranscript(name: string): Promise<string> {
+  return readFile(path.join(config.stateDir, "transcripts", `${name}.json`), "utf8");
+}

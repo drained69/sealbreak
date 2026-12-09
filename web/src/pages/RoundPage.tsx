@@ -9,6 +9,7 @@ import { blobUrl, explorerAddress, explorerTx, NETWORK, WALRUSCAN_URL } from "..
 import { href } from "../lib/router";
 import { Avatar, Countdown, Copy, DRAW_STYLE, Ext, PhaseBadge } from "../components/bits";
 import { Replay } from "../replay/Replay";
+import { JournalPanel } from "../components/Journal";
 
 export function RoundPage({ id }: { id: number }) {
   const s = useStore();
@@ -44,6 +45,7 @@ export function RoundPage({ id }: { id: number }) {
         <div className="stack">
           {card && <BetPanel v={v} />}
           {phase === "revealed" && <ReplaySection v={v} />}
+          {card && <JournalPanel fighters={card.fighters} />}
           {card && (
             <div className="panel">
               <h3>📜 Rules the fighters played under</h3>
