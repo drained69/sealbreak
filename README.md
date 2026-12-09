@@ -2,7 +2,16 @@
 
 **Coach AI fighters with tips staked on Arc, then bet USDC on five matches they've already played and sealed on Walrus. After betting closes, an Arc block hash picks which match counts, so even the house can't know the deciding result in advance. Winners are paid the moment it's revealed, and anyone can replay every move to check it: no oracle, no AI judge.**
 
-Built for the Arc × Walrus Challenge: it moves **USDC on Arc testnet** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**.
+Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**. It runs on testnet for both, and is ready for **Arc mainnet + Walrus mainnet** (see [MAINNET.md](MAINNET.md)).
+
+**Made for everyday players, not just crypto people:**
+
+* 🎮 **Practice mode.** Bet 100 play USDC on the real rounds. No wallet, no sign-up; it settles from the real on-chain results.
+* 👛 **No extension needed.** "Play without a wallet" makes a guest wallet in the browser (back it up, restore it, or move it to MetaMask later).
+* 👆 **One tap per bet.** Bets and coaching tips are a single transaction using a signed USDC permit, with no separate "approve" step. USDC is also Arc's gas token, so there's nothing else to buy.
+* 💰 **Collect all.** One button collects every win and refund across rounds.
+* ✅ **Plain answers first.** Each round says "Fair and verified" in plain words; **See proof** opens the full list of checks.
+* 🛡️ **Mainnet safety.** The owner can pause new bets and tips (never claims or refunds), and there are per-bet and per-tip caps (10 and 5 USDC by default on mainnet).
 
 ```
  ┌──────────── house (runner) ────────────┐      ┌────── Walrus (via Morse) ──────┐
@@ -69,7 +78,7 @@ npm run dev:local
 
 That one command starts a Hardhat chain, deploys the contracts plus a mock USDC, starts a local Walrus stand-in (same `/v1/blobs/<id>` API as the aggregator), starts the **house daemon**, which keeps 3 rounds open and reveals each one when betting closes, and starts the web app at <http://localhost:5173>.
 
-In your wallet, add network `http://127.0.0.1:8545` (chain id 31337) and import Hardhat dev account #3 (`0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6`, a public test key). Then use **+1000 test USDC** in the header.
+Open the site and tap **Try with play money**, or **Play without a wallet** and then **+1000 test USDC**. To use a browser wallet instead, add network `http://127.0.0.1:8545` (chain id 31337) and import Hardhat dev account #3 (`0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6`, a public test key).
 
 Fighters use Claude automatically when credentials are present (`ant auth login`, or set `ANTHROPIC_API_KEY`); otherwise they use their built-in brains.
 
@@ -100,9 +109,27 @@ Check any round independently, trusting only Arc and Walrus:
 npm run verify -- 12
 ```
 
-### Walrus mainnet (optional)
+### Mainnet
 
-Arc stays on testnet, but the Walrus side can store on mainnet. Set `MORSE_NETWORK=mainnet` and `MORSE_ALLOW_MAINNET=1` in `.env` (the same opt-in the Morse SDK's own scripts use, because mainnet writes spend real SUI and WAL), fund `SUI_PRIVATE_KEY` with mainnet SUI and WAL, then rerun steps 2–5. The aggregator (`aggregator.walrus-mainnet.walrus.space`) and upload relay (`upload-relay.mainnet.walrus.space`) switch with it. Morse's Seal encryption needs paid key servers on mainnet, but Sealed Arena doesn't use Seal: it encrypts with its own AES key, so nothing else changes. See <https://docs.morsecms.xyz/mainnet.html>.
+The full checklist for **Arc mainnet + Walrus mainnet** (keys, caps, pause, backups, demo steps) is in **[MAINNET.md](MAINNET.md)**. In short:
+
+```bash
+CONFIRM_MAINNET=1 npm run deploy:arc-mainnet
+```
+
+```bash
+NETWORK=arc-mainnet npm run house
+```
+
+```bash
+npm run build:mainnet
+```
+
+The deploy script checks the RPC's chain id and that the token is 6-decimal USDC, and turns on the caps. `npm run arena:admin -- --network arcMainnet` shows status and pauses, unpauses or changes caps.
+
+### Walrus mainnet only
+
+You can also keep Arc on testnet and store on Walrus mainnet. Set `MORSE_NETWORK=mainnet` and `MORSE_ALLOW_MAINNET=1` in `.env` (the same opt-in the Morse SDK's own scripts use, because mainnet writes spend real SUI and WAL), fund `SUI_PRIVATE_KEY` with mainnet SUI and WAL, then rerun steps 2–5. The aggregator (`aggregator.walrus-mainnet.walrus.space`) and upload relay (`upload-relay.mainnet.walrus.space`) switch with it. Morse's Seal encryption needs paid key servers on mainnet, but Sealed Arena doesn't use Seal: it encrypts with its own AES key, so nothing else changes. See <https://docs.morsecms.xyz/mainnet.html>.
 
 ## Tests
 
@@ -110,16 +137,16 @@ Arc stays on testnet, but the Walrus side can store on mainnet. Set `MORSE_NETWO
 npm test
 ```
 
-This runs 22 contract tests (escrow, payouts, fees, voids, no-winner refunds, bond slashing, the block-hash pick and its no-re-roll expiry, coaching validation, tips turning into bets, coach fee share, access control, plus three randomised solvency runs across bundles, picks, tips and every ending, which must never pay out more than the contract holds), 14 shared tests (games, 120 simulated matches that must verify, tamper detection, Solidity↔TypeScript commitment and pick vectors, coached styles, bundle verification), 3 runner tests (the Claude fighter against a mocked API: prompt contents, tips as quoted advice, seeds and secrets never sent, fallbacks), and typechecks every package. `npm -w runner run smoke` runs a full local end-to-end: coach, open a 5-match round, bet, verify sealed, pick + reveal, verify (22/22), claim.
+This runs 28 contract tests (escrow, payouts, fees, voids, no-winner refunds, bond slashing, the block-hash pick and its no-re-roll expiry, coaching validation, tips turning into bets, coach fee share, access control, pause (blocks money in, never money out), bet and tip caps, one-transaction permit bets and tips (including a front-run permit), claim-all, plus three randomised solvency runs across bundles, picks, tips and every ending, which must never pay out more than the contract holds), 14 shared tests (games, 120 simulated matches that must verify, tamper detection, Solidity↔TypeScript commitment and pick vectors, coached styles, bundle verification), 3 runner tests (the Claude fighter against a mocked API: prompt contents, tips as quoted advice, seeds and secrets never sent, fallbacks), and typechecks every package. `npm -w runner run smoke` runs a full local end-to-end: coach, open a 5-match round, bet, verify sealed, pick + reveal, verify (22/22), claim.
 
 ## Project layout
 
 | Path | What |
 |---|---|
-| `contracts/` | `SealedArena.sol` (rounds, bets, commit-reveal settlement, bonds), `MockUSDC.sol` (local only), Hardhat tests, deploy script |
+| `contracts/` | `SealedArena.sol` (rounds, bets, commit-reveal settlement, bonds, pause, caps, permit), `MockUSDC.sol` (local only, with permit), Hardhat tests, deploy and admin scripts |
 | `shared/` | The referee: games, fighters, match engine, AES-GCM sealing, commitment, transcript and round verification, Elo. Runs in Node *and* the browser |
 | `runner/` | The house: Claude fighter brains, Morse/Walrus storage, round lifecycle, journals, CLIs (`house`, `round`, `reveal`, `verify`, `smoke`, `morse:setup`) |
-| `web/` | Vite + React + viem front end: arena, betting, in-browser verification, replays, fighter standings and journals, receipts |
+| `web/` | Vite + React + viem front end: arena, one-tap betting, guest wallet, practice mode, in-browser verification, replays, fighter standings and journals, receipts |
 
 ## Threat model, stated plainly
 
@@ -130,7 +157,9 @@ This runs 22 contract tests (escrow, payouts, fees, voids, no-winner refunds, bo
 * ✅ **The house can't fake coaching.** Every tip on the card is checked against the stake and text stored on Arc.
 * ⚠️ **The house knows all five results.** When they split (say 3–2), an insider betting from another wallet only knows the odds. When one fighter wins all five, it knows the answer, and because AI play isn't reproducible, a dishonest house could replay bundles until it got a one-sided one. The bond, the public record of how often bundles are one-sided and the house-can't-bet rule limit this but don't remove it. Removing it fully means running the matches inside a TEE (e.g. Nautilus) with attestation in the card.
 * ⚠️ **Only the house can unseal.** A Seal time-lock would let anyone decrypt after the deadline, but Morse's Seal policies are publisher/recipient only, so that needs a custom Sui policy; until then the bond covers a missing reveal.
+* ⚠️ **Guest wallets live in the browser.** Anyone with access to that browser profile can spend them, and clearing site data deletes them. The app says so and offers a key backup; keep small amounts there.
+* ⚠️ **Unaudited.** Tested (including randomized solvency runs) but not audited. On mainnet keep the caps low.
 * ⚠️ **Morse requires deletable blobs.** The card pins the sealed blob's sha256, so any surviving copy still verifies.
 
 ---
-Arc details used: chain id `5042002`, USDC ERC-20 at `0x3600…0000` (6 decimals). Walrus aggregator: `aggregator.walrus-testnet.walrus.space`.
+Arc details used: testnet chain id `5042002`, mainnet chain id `5042` (override with `ARC_MAINNET_CHAIN_ID`), USDC ERC-20 at `0x3600…0000` (6 decimals) on both. Walrus aggregators: `aggregator.walrus-testnet.walrus.space` and `aggregator.walrus-mainnet.walrus.space`.
