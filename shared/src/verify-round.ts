@@ -4,6 +4,7 @@ import { isRoundCard, type RoundCard } from "./card.ts";
 import { sha256Hex, unseal } from "./seal.ts";
 import { verifyTranscript, type Check, type Transcript } from "./match.ts";
 import { sealedArenaAbi } from "./abi.ts";
+import { getGame } from "./games/index.ts";
 
 export interface RoundOnChain {
   house: string;
@@ -75,6 +76,22 @@ export async function verifyRound(opts: {
 
   if (transcript) {
     push("Revealed outcome matches the transcript", transcript.result.outcome === round.outcome);
+    if (card) {
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      push(
+        "Card advertised the same game, rules and fighters that played",
+        card.game.id === transcript.game.id &&
+          same(card.publicInfo, transcript.publicInfo) &&
+          same(card.fighters.map((f) => f.id), transcript.fighters.map((f) => f.id)) &&
+          card.rules === getGame(transcript.game.id).rules(transcript.publicInfo),
+      );
+      const playedAt = Math.floor(new Date(transcript.playedAt).getTime() / 1000);
+      push(
+        "Match was played before the market opened",
+        card.sealedAt === transcript.playedAt && playedAt <= Number(round.createdAt) + 60,
+        `played ${transcript.playedAt}, market opened ${new Date(Number(round.createdAt) * 1000).toISOString()}`,
+      );
+    }
     const v = verifyTranscript(transcript);
     checks.push(...v.checks);
   }

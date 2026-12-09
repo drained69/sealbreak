@@ -61,6 +61,8 @@ export function Receipt({ id, bettor }: { id: number; bettor: string }) {
             <div><div className="muted tiny">WINNER</div><div className="row" style={{ marginTop: 4 }}>{wf && <Avatar f={wf} />}<b>{winner}</b></div></div>
             <div style={{ textAlign: "right" }}><div className="muted tiny">PAID</div><div className="big" style={{ color: profit && profit > 0n ? "var(--good)" : "var(--text)" }}>{payout !== undefined ? fmtUsdc(payout) : "…"}</div><div className="small muted">{profit !== undefined && profit > 0n ? `+${fmtUsdc(profit)} USDC profit` : "USDC"}</div></div>
           </div>
+        ) : v.r.status === 3 ? (
+          <div className="notice">The house missed its reveal deadline. This bettor was refunded in full, plus a share of the house's bond.</div>
         ) : <div className="notice">Still sealed. The result exists, but nobody outside the house knows it yet.</div>}
         <div className="tiny faint">
           Sealed on Walrus {new Date(card.sealedAt).toLocaleString()}, before betting opened · <Ext href={blobUrl(v.r.sealedBlobId)}>sealed blob</Ext> · settled on Arc

@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": ["shared", "runner", "web"],
   "scripts": {
-    "test": "npm run test:contracts && npm run test:shared && npm run typecheck",
+    "test": "npm run test:contracts && npm run test:shared && npm run test:runner && npm run typecheck",
+    "test:runner": "NETWORK=local npm -w runner test",
     "test:contracts": "cd contracts && npx hardhat test",
     "test:shared": "npm -w shared test",
     "typecheck": "npm -w shared run typecheck && npm -w runner run typecheck && npm -w web run typecheck",

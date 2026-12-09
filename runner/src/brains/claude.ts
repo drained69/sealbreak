@@ -44,12 +44,13 @@ function historyPrompt(ctx: BrainContext): string {
  * Any failure (network, refusal, unparseable output) falls back to the fighter's
  * heuristic brain for that turn, so a match always completes.
  */
-export function claudeBrain(opts: { model: string; seed: string; log?: (msg: string) => void }): Brain {
-  const client = new Anthropic();
+export function claudeBrain(opts: { model: string; seed: string; log?: (msg: string) => void; client?: Anthropic }): Brain {
+  let client: Anthropic | undefined = opts.client;
   const rngs = new Map<string, ReturnType<typeof createRng>>();
 
   return async (ctx) => {
     try {
+      client ??= new Anthropic();
       const res = await client.messages.parse({
         model: opts.model,
         max_tokens: 16000,
