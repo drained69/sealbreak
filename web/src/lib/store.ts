@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type { Address } from "viem";
+import { hexToString, type Address } from "viem";
 import type { RoundCard, RoundOnChain } from "@sealed-arena/shared";
 import { arena, publicClient, usdc } from "./chain";
 import { fetchCard } from "./blobs";
@@ -10,8 +10,22 @@ export interface RoundView {
   id: number;
   r: RoundOnChain;
   pools: bigint[];
+  /** Result of every sealed match, once revealed. */
+  matchOutcomes?: number[];
   card?: RoundCard;
   cardError?: string;
+}
+
+export interface TipView {
+  id: number;
+  coach: Address;
+  createdAt: number;
+  /** 0 = waiting for a round; -1 = withdrawn; otherwise the round it backed. */
+  roundId: number;
+  outcome: number;
+  fighterId: string;
+  amount: bigint;
+  text: string;
 }
 
 export const phaseOf = (r: RoundOnChain, now = Date.now() / 1000): Phase =>
@@ -29,11 +43,13 @@ interface State {
   balance?: bigint;
   allowance?: bigint;
   minBet?: bigint;
+  minTip?: bigint;
+  tips: Map<number, TipView>;
   /** Bumps every second so countdowns re-render. */
   tick: number;
 }
 
-let state: State = { loaded: false, rounds: new Map(), tick: 0 };
+let state: State = { loaded: false, rounds: new Map(), tips: new Map(), tick: 0 };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => {
   state = { ...state, ...patch };
@@ -47,7 +63,11 @@ async function loadRound(id: number): Promise<RoundView> {
     publicClient.readContract({ ...arena, functionName: "getOutcomePools", args: [BigInt(id)] }) as Promise<readonly bigint[]>,
   ]);
   const prev = state.rounds.get(id);
-  const view: RoundView = { id, r, pools: [...pools].slice(0, r.numOutcomes), card: prev?.card, cardError: prev?.cardError };
+  const view: RoundView = { id, r, pools: [...pools].slice(0, r.numOutcomes), matchOutcomes: prev?.matchOutcomes, card: prev?.card, cardError: prev?.cardError };
+  if (r.status === 2 && !view.matchOutcomes) {
+    const mo = (await publicClient.readContract({ ...arena, functionName: "getMatchOutcomes", args: [BigInt(id)] })) as readonly number[];
+    view.matchOutcomes = [...mo].map(Number);
+  }
   if (!view.card && !view.cardError) {
     try {
       view.card = await fetchCard(r.cardBlobId);
@@ -73,16 +93,53 @@ export async function refresh() {
       // Settled rounds never change pools/status again, except claims (not tracked here).
       if (!known || known.r.status === 1 || (!known.card && !known.cardError)) ids.push(i);
     }
-    const loaded = await Promise.all(ids.map((id) => loadRound(id).catch(() => undefined)));
+    const [loaded, tips] = await Promise.all([Promise.all(ids.map((id) => loadRound(id).catch(() => undefined))), loadTips()]);
     const rounds = new Map(state.rounds);
     loaded.forEach((v) => v && rounds.set(v.id, v));
-    set({ rounds, loaded: true, error: undefined, minBet });
+    set({ rounds, tips, loaded: true, error: undefined, minBet });
     if (state.account) await refreshAccount();
   } catch (e) {
     set({ loaded: true, error: (e as Error).message });
   } finally {
     refreshing = false;
   }
+}
+
+const WITHDRAWN = 2n ** 64n - 1n;
+
+/** Coaching tips: new ones, plus any still waiting (they can be used or withdrawn). */
+async function loadTips(): Promise<Map<number, TipView>> {
+  const [count, minTip] = await Promise.all([
+    publicClient.readContract({ ...arena, functionName: "tipCount" }) as Promise<bigint>,
+    state.minTip === undefined ? (publicClient.readContract({ ...arena, functionName: "minTip" }) as Promise<bigint>) : Promise.resolve(state.minTip),
+  ]);
+  if (state.minTip === undefined) set({ minTip });
+  const tips = new Map(state.tips);
+  const ids: number[] = [];
+  for (let i = Number(count); i >= 1; i--) {
+    const t = tips.get(i);
+    if (!t || t.roundId === 0) ids.push(i);
+  }
+  await Promise.all(ids.map(async (id) => {
+    const t = (await publicClient.readContract({ ...arena, functionName: "getTip", args: [BigInt(id)] })) as {
+      coach: Address; createdAt: bigint; roundId: bigint; outcome: number; fighterId: `0x${string}`; amount: bigint; text: string;
+    };
+    tips.set(id, {
+      id,
+      coach: t.coach,
+      createdAt: Number(t.createdAt),
+      roundId: t.roundId === WITHDRAWN ? -1 : Number(t.roundId),
+      outcome: t.outcome,
+      fighterId: hexToString(t.fighterId, { size: 32 }),
+      amount: t.amount,
+      text: t.text,
+    });
+  }));
+  return tips;
+}
+
+export async function refreshTips() {
+  set({ tips: await loadTips() });
 }
 
 export async function refreshRound(id: number) {

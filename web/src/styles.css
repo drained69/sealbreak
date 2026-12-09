@@ -206,3 +206,22 @@ h3 { font-size: 15px; }
   .navlinks { display: none; }
 }
 .outcome.winner { margin: 0; padding: 12px; }
+
+/* ---------- match bundles ---------- */
+.matchstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.matchchip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.matchchip > span:nth-child(2) { font-size: 13px; font-weight: 600; }
+h3 .count { margin-left: 8px; color: var(--muted); font-weight: 500; }
+.matchchip { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 9px 10px; min-width: 0; border-radius: 12px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); transition: .15s; }
+.matchchip:disabled { cursor: default; }
+.matchchip:not(:disabled):hover { border-color: var(--seal); }
+.matchchip.sel { border-color: var(--seal); box-shadow: 0 0 0 1px var(--seal) inset; }
+.matchchip.counted { background: linear-gradient(180deg, rgba(246,196,83,.12), rgba(246,196,83,.02)); border-color: rgba(246,196,83,.6); }
+
+/* ---------- coaching ---------- */
+.tips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tips li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-left: 2px solid var(--line2); background: rgba(255,255,255,.02); border-radius: 0 8px 8px 0; }
+.tips li > span:first-child { font-style: italic; }
+.tipbox { width: 100%; resize: vertical; min-height: 64px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); font: inherit; }
+.tipbox:focus { outline: none; border-color: var(--seal); }
+.bad { color: #f87171; }

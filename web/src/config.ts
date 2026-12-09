@@ -10,7 +10,8 @@ export const CHAIN = NETWORK === "local" ? localChain(RPC_URL) : arcTestnet(RPC_
 export const ARENA_ADDRESS = (e.VITE_ARENA_ADDRESS ?? "") as Address;
 export const USDC_ADDRESS = (e.VITE_USDC_ADDRESS ?? ARC_USDC_ADDRESS) as Address;
 export const BLOB_URL_TEMPLATE: string = e.VITE_BLOB_URL_TEMPLATE ?? "https://aggregator.walrus-testnet.walrus.space/v1/blobs/{id}";
-export const WALRUSCAN_URL = "https://walruscan.com/testnet/blob/{id}";
+export const WALRUS_NETWORK: string = e.VITE_WALRUS_NETWORK === "mainnet" ? "mainnet" : "testnet";
+export const WALRUSCAN_URL = `https://walruscan.com/${WALRUS_NETWORK}/blob/{id}`;
 export const FAUCET_URL = "https://faucet.circle.com";
 
 export const blobUrl = (id: string) => BLOB_URL_TEMPLATE.replace("{id}", id);

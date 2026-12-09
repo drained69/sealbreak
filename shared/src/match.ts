@@ -1,6 +1,7 @@
 import { createRng } from "./rng.ts";
 import { getGame, type Attempt, type AttemptScore, type GameDef, type Turn } from "./games/index.ts";
 import type { FighterEntry } from "./fighters.ts";
+import type { CoachTip } from "./card.ts";
 
 /** Outcome index meaning "void": every bet is refunded. Mirrors SealedArena.VOID. Unused by normal play. */
 export const VOID_OUTCOME = 255;
@@ -145,4 +146,45 @@ export function verifyTranscript(t: Transcript): { ok: boolean; checks: Check[];
   });
 
   return { ok: checks.every((c) => c.ok), checks, result };
+}
+
+/** What is sealed on Walrus: several matches between the same fighters. One of them will count. */
+export interface Bundle {
+  v: 2;
+  kind: "sealed-arena/bundle";
+  nonce: string;
+  fighters: FighterEntry[];
+  /** Tips every fighter read before playing (the same tips for every match in the bundle). */
+  coaching: CoachTip[];
+  matches: Transcript[];
+  playedAt: string;
+}
+
+export const isBundle = (x: unknown): x is Bundle =>
+  !!x && typeof x === "object" && (x as Bundle).kind === "sealed-arena/bundle" && Array.isArray((x as Bundle).matches);
+
+export const bundleOutcomes = (b: Bundle) => b.matches.map((m) => m.result.outcome);
+
+/** Re-run the referee on every match in a bundle. */
+export function verifyBundle(b: Bundle): { ok: boolean; checks: Check[]; results: (MatchResult | undefined)[] } {
+  const checks: Check[] = [];
+  const ids = JSON.stringify(b.fighters.map((f) => f.id));
+  checks.push({
+    label: "Same fighters in every sealed match",
+    ok: b.matches.length > 0 && b.matches.every((m) => JSON.stringify(m.fighters.map((f) => f.id)) === ids),
+  });
+  const seeds = new Set(b.matches.map((m) => m.seed));
+  checks.push({ label: "Every sealed match is a different puzzle", ok: seeds.size === b.matches.length });
+  const results: (MatchResult | undefined)[] = [];
+  b.matches.forEach((m, i) => {
+    const v = verifyTranscript(m);
+    results.push(v.result);
+    const failed = v.checks.filter((c) => !c.ok);
+    checks.push({
+      label: `Match ${i + 1} (${m.game.name}) re-refereed`,
+      ok: v.ok,
+      detail: v.ok ? v.result?.summary : failed.map((c) => `${c.label}${c.detail ? `: ${c.detail}` : ""}`).join("; "),
+    });
+  });
+  return { ok: checks.every((c) => c.ok), checks, results };
 }

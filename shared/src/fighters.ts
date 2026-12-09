@@ -84,6 +84,10 @@ export interface JournalEntry {
   /** "llm" if the fighter wrote it, "template" if generated without a model. */
   author: "llm" | "template";
   at: string;
+  /** Which sealed match counted, and how this fighter did across the whole bundle. */
+  counted?: { match: number; of: number; winsInBundle: number };
+  /** Coaching tips this fighter played with in that round. */
+  tips?: { coach: string; amount: string; text: string }[];
 }
 
 export const isJournal = (x: unknown): x is Journal =>

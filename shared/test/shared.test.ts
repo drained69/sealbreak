@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   GAMES, ROSTER, playMatch, heuristicBrain, verifyTranscript, seal, unseal, sha256Hex, computeCommitment,
-  scoreCode, bandFor, compareScores, createRng, getGame, type Transcript,
+  scoreCode, bandFor, compareScores, createRng, getGame, pickIndex, coachedStyle, verifyBundle, isBundle, bundleOutcomes, type Bundle, type Transcript,
 } from "../src/index.ts";
+import { keccak256, toBytes } from "viem";
 
 const fighters = ROSTER.map((profile) => ({ profile, model: "heuristic", brain: heuristicBrain("t") }));
 
@@ -89,13 +90,47 @@ test("commitment matches the Solidity implementation (vector from the hardhat te
   // Same formula as SealedArena.computeCommitment; cross-checked on-chain by contracts/test.
   const key = ("0x" + "ab".repeat(32)) as `0x${string}`;
   const h = ("0x" + "cd".repeat(32)) as `0x${string}`;
-  const c = computeCommitment(1, key, h);
+  const c = computeCommitment([1, 0, 2, 255, 1], key, h);
   assert.match(c, /^0x[0-9a-f]{64}$/);
-  assert.notEqual(c, computeCommitment(2, key, h));
+  assert.notEqual(c, computeCommitment([1, 0, 2, 255, 0], key, h));
+  assert.notEqual(c, computeCommitment([1, 0, 2, 255], key, h));
   assert.equal(c, COMMITMENT_VECTOR);
+  // Pick: keccak256(abi.encode(blockHash, roundId)) % numMatches, same vector as the contract.
+  assert.equal(pickIndex(("0x" + "ef".repeat(32)) as `0x${string}`, 7n, 5), 0);
+  const picks = new Set(Array.from({ length: 40 }, (_, i) => pickIndex(keccak256(toBytes(`b${i}`)), 1n, 5)));
+  assert.equal(picks.size, 5);
 });
 
-const COMMITMENT_VECTOR = "0x18fb34fc48036ec9668c59748c74e57e2c221868587dc90a323bf48591dec01f";
+// From SealedArena.computeCommitment([1, 0, 2, 255, 1], 0xab.., 0xcd..) on hardhat.
+const COMMITMENT_VECTOR = "0x016316590c7af51bfe8fede9dcef3466b9e310f9a30faddaff93c78a007225e6";
+
+test("coached style: stake-weighted keywords steer the built-in brains", () => {
+  assert.equal(coachedStyle([], "chaotic"), "chaotic");
+  assert.equal(coachedStyle([{ text: "Be patient and careful.", amount: 1 }], "bold"), "methodical");
+  assert.equal(
+    coachedStyle([{ text: "Be careful.", amount: 2 }, { text: "Go for it early!", amount: 5 }, { text: "nonsense", amount: 100 }], "intuitive"),
+    "bold",
+  );
+});
+
+test("bundle verification: every sealed match is re-refereed, tampering is caught", async () => {
+  const fighters = ROSTER.slice(0, 3).map((profile) => ({ profile, model: "heuristic", brain: heuristicBrain("s") }));
+  const matches = await Promise.all(
+    ["deep-dive", "codebreaker", "treasure-grid"].map((gameId, i) => playMatch({ gameId, seed: `seed-${i}`, nonce: `n${i}`, fighters })),
+  );
+  const bundle: Bundle = { v: 2, kind: "sealed-arena/bundle", nonce: "x", fighters: matches[0]!.fighters, coaching: [], matches, playedAt: new Date().toISOString() };
+  assert.ok(isBundle(bundle));
+  assert.equal(verifyBundle(bundle).ok, true);
+  assert.deepEqual(bundleOutcomes(bundle), matches.map((m) => m.result.outcome));
+  const tampered = structuredClone(bundle);
+  tampered.matches[1]!.result.outcome = (tampered.matches[1]!.result.outcome + 1) % 4;
+  const v = verifyBundle(tampered);
+  assert.equal(v.ok, false);
+  assert.equal(v.checks.find((c) => c.label.startsWith("Match 2"))!.ok, false);
+  const dup = structuredClone(bundle);
+  dup.matches[2] = structuredClone(dup.matches[0]!);
+  assert.equal(verifyBundle(dup).checks.find((c) => c.label.includes("different puzzle"))!.ok, false);
+});
 
 test("ratings: winners climb, ratings are zero-sum", async () => {
   const { computeRatings } = await import("../src/ratings.ts");

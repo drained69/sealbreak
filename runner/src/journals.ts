@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { getGame, ROSTER, type Journal, type JournalEntry, type Transcript } from "@sealed-arena/shared";
+import { formatUnits } from "viem";
+import { getGame, ROSTER, USDC_DECIMALS, type Bundle, type Journal, type JournalEntry, type Transcript } from "@sealed-arena/shared";
 import { config } from "./config.ts";
 import { claudeAvailable } from "./brains/claude.ts";
 import type { BlobStore } from "./storage/index.ts";
@@ -11,6 +12,8 @@ import type { BlobStore } from "./storage/index.ts";
  * The whole journal is re-published to Walrus (via Morse) so bettors can read a
  * fighter's memory before backing it, and the fighter reads it before its next match.
  * Lessons are only written after the reveal, so they never leak a sealed result.
+ * A lesson is about the match that counted; the entry also records how the
+ * fighter did across the whole sealed bundle and which coaching tips it played with.
  */
 interface JournalIndex { [fighterId: string]: { blobId?: string; journal: Journal } }
 
@@ -30,7 +33,10 @@ export function memoryFor(idx: JournalIndex, fighterId: string, gameId: string, 
   const entries = idx[fighterId]?.journal.entries ?? [];
   const same = entries.filter((e) => e.gameId === gameId).slice(-3);
   const other = entries.filter((e) => e.gameId !== gameId).slice(-(max - same.length));
-  return [...same, ...other].slice(-max).map((e) => `[${e.gameName}, ${e.won ? "won" : `placed ${e.place}/${e.of}`}] ${e.lesson}`);
+  return [...same, ...other].slice(-max).map((e) => {
+    const bundle = e.counted && e.counted.of > 1 ? `, won ${e.counted.winsInBundle}/${e.counted.of} sealed` : "";
+    return `[${e.gameName}, ${e.won ? "won" : `placed ${e.place}/${e.of}`}${bundle}] ${e.lesson}`;
+  });
 }
 
 function templateLesson(t: Transcript, fighterId: string, place: number): string {
@@ -41,10 +47,10 @@ function templateLesson(t: Transcript, fighterId: string, place: number): string
   if (s.solved && best.turnsUsed === s.turnsUsed) return `Solved ${game.name} in ${s.turnsUsed}, same as the winner, but lost the tiebreak by homing in later. Get close sooner.`;
   if (s.solved) return `Solved ${game.name} in ${s.turnsUsed}, but the winner needed only ${best.turnsUsed}. Take a bigger swing earlier.`;
   if (s.invalidMoves) return `Wasted ${s.invalidMoves} turn(s) on invalid moves in ${game.name}. Double-check the move format.`;
-  return `Didn't crack ${game.name}; best guess was ${Math.round(s.progress * 100)}% of the way. Narrow the possibilities faster.`;
+  return `Didn't crack ${game.name}; best guess was ${Math.min(99, Math.floor(s.progress * 100))}% of the way. Narrow the possibilities faster.`;
 }
 
-async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, place: number): Promise<string | null> {
+async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, place: number, tips: string[]): Promise<string | null> {
   const f = t.fighters.find((x) => x.id === fighterId)!;
   const persona = ROSTER.find((x) => x.id === fighterId)?.persona ?? `You are ${f.name}.`;
   const attempt = t.attempts.find((a) => a.fighterId === fighterId)!;
@@ -57,7 +63,7 @@ async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, pl
       system: `${persona}\nYou are writing in your private fight journal after a Sealed Arena match. Write ONE lesson (max 30 words) that would help you win the next match. Plain text only, first person, no preamble.`,
       messages: [{
         role: "user",
-        content: `Game: ${t.game.name}\nRules: ${getGame(t.game.id).rules(t.publicInfo)}\nThe secret was: ${JSON.stringify(t.secret)}\nYour moves:\n${moves}\n\nResult: ${t.result.summary} You placed ${place} of ${t.fighters.length}.`,
+        content: `Game: ${t.game.name}\nRules: ${getGame(t.game.id).rules(t.publicInfo)}\nThe secret was: ${JSON.stringify(t.secret)}\nYour moves:\n${moves}\n\nResult: ${t.result.summary} You placed ${place} of ${t.fighters.length}.${tips.length ? `\nYour coaches had told you: ${tips.map((x) => JSON.stringify(x)).join("; ")}. Say whether their advice helped.` : ""}`,
       }],
     });
     if (res.stop_reason === "refusal") return null;
@@ -68,14 +74,19 @@ async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, pl
   }
 }
 
-/** Append a lesson for every fighter in a revealed match and republish their journals. */
-export async function writeJournals(t: Transcript, roundId: number, store: BlobStore, log: (m: string) => void) {
+/** Append a lesson for every fighter in a revealed round and republish their journals. */
+export async function writeJournals(bundle: Bundle, pick: number, roundId: number, store: BlobStore, log: (m: string) => void) {
   const idx = await loadJournals();
   const client = config.brain !== "heuristic" && claudeAvailable() ? new Anthropic() : null;
+  const t = bundle.matches[pick]!;
   for (const f of t.fighters) {
+    const fi = t.fighters.findIndex((x) => x.id === f.id);
     const place = t.result.ranking.indexOf(f.id) + 1;
-    const won = t.result.outcome === t.fighters.findIndex((x) => x.id === f.id);
-    const llm = client ? await llmLesson(client, t, f.id, place) : null;
+    const won = t.result.outcome === fi;
+    const tips = bundle.coaching
+      .filter((c) => c.fighterId === f.id)
+      .map((c) => ({ coach: c.coach, amount: formatUnits(BigInt(c.amount), USDC_DECIMALS), text: c.text }));
+    const llm = client ? await llmLesson(client, t, f.id, place, tips.map((x) => x.text)) : null;
     const entry: JournalEntry = {
       roundId,
       gameId: t.game.id,
@@ -86,6 +97,8 @@ export async function writeJournals(t: Transcript, roundId: number, store: BlobS
       lesson: llm ?? templateLesson(t, f.id, place),
       author: llm ? "llm" : "template",
       at: new Date().toISOString(),
+      counted: { match: pick + 1, of: bundle.matches.length, winsInBundle: bundle.matches.filter((m) => m.result.outcome === fi).length },
+      ...(tips.length ? { tips } : {}),
     };
     const cur = idx[f.id] ?? { journal: { v: 1, kind: "sealed-arena/journal", fighterId: f.id, name: f.name, entries: [] } as Journal };
     if (cur.journal.entries.some((e) => e.roundId === roundId)) continue;

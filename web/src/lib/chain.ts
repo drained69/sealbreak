@@ -69,6 +69,11 @@ export function errorMessage(e: unknown): string {
     HouseCannotBet: "The house can't bet on its own rounds.",
     NothingToClaim: "Nothing to claim for this wallet.",
     BadStatus: "This round isn't in the right state for that.",
+    BadTip: "Tips need 1-140 characters and at least the minimum stake (or this tip can't be withdrawn yet).",
+    DrawPending: "The pick block hasn't been mined yet. Try again in a few seconds.",
+    DrawExpired: "The pick expired before anyone read it. This round can only be cancelled after its deadline.",
+    DrawNotScheduled: "Schedule the pick first.",
+    BettingStillOpen: "Betting is still open.",
   };
   if (name && friendly[name]) return friendly[name]!;
   return (err?.shortMessage ?? err?.message ?? String(e)).split("\n")[0]!;

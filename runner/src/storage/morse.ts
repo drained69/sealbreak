@@ -9,6 +9,7 @@ import {
   toPublisherCapId,
 } from "@arcadiasystems/morse-sdk";
 import type { BlobStore } from "./types.ts";
+import { assertWalrusNetworkAllowed, config } from "../config.ts";
 
 export interface MorseStoreOptions {
   suiPrivateKey: string;
@@ -21,24 +22,25 @@ export interface MorseStoreOptions {
 }
 
 /**
- * Stores blobs on Walrus testnet through Morse: every card and sealed
+ * Stores blobs on Walrus (testnet by default, mainnet with MORSE_NETWORK) through Morse: every card and sealed
  * transcript becomes an entry in the house's Morse publication, so the whole
  * match archive is browsable as a Morse collection.
  */
 export class MorseBlobStore implements BlobStore {
   readonly name = "Walrus via Morse";
-  private cfg = morseConfig({ network: "testnet" });
-  private client = new SuiGrpcClient({ network: "testnet", baseUrl: this.cfg.rpcUrl });
+  private cfg = morseConfig({ network: config.walrusNetwork });
+  private client = new SuiGrpcClient({ network: config.walrusNetwork, baseUrl: this.cfg.rpcUrl });
   private keypair: Ed25519Keypair;
   private adapter: KeypairAdapter;
   private walrus: DefaultWalrusWriteAdapter;
 
   constructor(private o: MorseStoreOptions) {
+    assertWalrusNetworkAllowed();
     this.keypair = Ed25519Keypair.fromSecretKey(o.suiPrivateKey);
     this.adapter = new KeypairAdapter(this.keypair, this.client);
     this.walrus = DefaultWalrusWriteAdapter.fromConfig(
       {
-        network: "testnet",
+        network: config.walrusNetwork,
         suiClient: this.client,
         ...(o.uploadRelay ? { uploadRelay: { host: o.uploadRelay, sendTip: { max: 10_000_000 } } } : {}),
       } as Parameters<typeof DefaultWalrusWriteAdapter.fromConfig>[0],

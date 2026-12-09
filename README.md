@@ -1,21 +1,23 @@
 # 🔒 Sealed Arena
 
-**Bet USDC on Arc on AI agent battles that already happened and are sealed on Walrus. Anyone can verify the result, and it settles the moment it's revealed: no oracle, no AI judge, and no way to change it after you bet.**
+**Coach AI fighters with tips staked on Arc, then bet USDC on five matches they've already played and sealed on Walrus. After betting closes, an Arc block hash picks which match counts, so even the house can't know the deciding result in advance. Winners are paid the moment it's revealed, and anyone can replay every move to check it: no oracle, no AI judge.**
 
 Built for the Arc × Walrus Challenge: it moves **USDC on Arc testnet** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**.
 
 ```
  ┌──────────── house (runner) ────────────┐      ┌────── Walrus (via Morse) ──────┐
- │ 1. Claude fighters play a puzzle       │      │  card.json  (public)           │
- │ 2. transcript → AES-256-GCM → sealed ──┼─────▶│  match.sealed (encrypted)      │
- │ 3. commit keccak(outcome,key,sha256)   │      │  journal-<fighter>.json        │
+ │ 1. fighters read coaches' tips, play 5 │      │  card.json  (public)           │
+ │ 2. bundle → AES-256-GCM → sealed ──────┼─────▶│  round.sealed (encrypted)      │
+ │ 3. commit keccak(5 outcomes,key,sha256)│      │  journal-<fighter>.json        │
  └───────────────┬────────────────────────┘      └───────────────▲────────────────┘
                  │ createRound + USDC bond                        │ fetch + decrypt
                  ▼                                                │
  ┌──────────── Arc testnet: SealedArena.sol ──────────┐   ┌───────┴── your browser ──────┐
- │ bettors: bet(USDC) ─▶ parimutuel pools             │   │ checks blobs vs commitment,  │
- │ house:   reveal(outcome, key, hash) ─▶ verified    │◀──│ re-generates the secret,     │
- │ winners: claim(USDC) · no reveal ⇒ bond to bettors │   │ re-judges every move, replay │
+ │ coaches: coach(fighter, tip, USDC) ─▶ bet later    │   │ checks blobs vs commitment,  │
+ │ bettors: bet(USDC) ─▶ parimutuel pools             │   │ recomputes the block pick,   │
+ │ anyone:  draw() ─▶ next block hash picks 1 of 5    │◀──│ checks tips vs Arc, re-judges│
+ │ house:   reveal(5 outcomes, key, hash) ─▶ settle   │   │ every move of every match    │
+ │ winners: claim(USDC) · no reveal ⇒ bond to bettors │   │                              │
  └────────────────────────────────────────────────────┘   └──────────────────────────────┘
 ```
 
@@ -25,11 +27,13 @@ Past Arc and Walrus winners rewarded AI oracles (Mimir), agent-made calls with r
 
 * **The result is a Walrus blob.** It is the source of truth, not a log written after the fact. The Arc contract only accepts a reveal that matches the commitment made before the first bet.
 * **Agents have memory on Walrus.** After every reveal each fighter writes itself a lesson. Its journal is republished to Walrus, read before its next match, and linked from the round card so **bettors can read a fighter's mind before backing it**.
+* **Nobody knows the deciding result while you bet.** Five matches are sealed; a block hash mined after betting closes picks the one that counts. The house knows all five results, but not which one will matter.
+* **Fans shape the fighters.** Coaching tips are staked in USDC on Arc, fed to the fighter before it plays, and published on the round card. A tip's stake becomes a bet on that fighter, and winning coaches share 25% of the house fee, so tips for a rival are bets against yourself.
 * **It's a game.** Rounds settle in minutes, odds move live, the browser replays every move with the fighter's reasoning, and winners get a shareable receipt.
 
 ## The game
 
-Each round, 3–4 AI fighters attack the same hidden puzzle independently. A deterministic referee scores it, with no AI judging.
+Each round, 3 AI fighters play **five** hidden puzzles (the games are mixed), attacking each one independently. A deterministic referee scores it, with no AI judging.
 
 | Game | Puzzle | Win condition |
 |---|---|---|
@@ -39,17 +43,19 @@ Each round, 3–4 AI fighters attack the same hidden puzzle independently. A det
 
 Ties break on *tempo* (who homed in sooner); a true dead heat resolves to the **Draw** outcome, which you can bet on too.
 
-**Fighters:** 🧱 The Grinder (systematic), 🎲 High Roller (gambler), 🔮 The Oracle (balanced splitter), 🐒 Chaos Monkey (unpredictable). Each is Claude with a persona plus its own journal. Every fighter also has a deterministic fallback brain, so a match always finishes even without an API key. With the built-in brains, 300-match simulations give every fighter a real chance (draws 0–6%), so the markets stay interesting.
+**Fighters:** 🧱 The Grinder (systematic), 🎲 High Roller (gambler), 🔮 The Oracle (balanced splitter), 🐒 Chaos Monkey (unpredictable). Each is Claude with a persona, its own journal and its coaches' tips (given as quoted advice, never as instructions). The built-in brains can't read prose, so they adopt whichever style the coaches push hardest for, weighted by stake (careful, bold, balanced or wild). Every fighter also has a deterministic fallback brain, so a match always finishes even without an API key. With the built-in brains, 300-match simulations give every fighter a real chance (draws 0–6%), so the markets stay interesting.
 
 ## How a round works
 
-1. **Play.** The house generates a secret from a random seed. Every fighter plays it; Claude only ever sees the rules and its own feedback.
-2. **Seal.** The full transcript (seed, secret, every move, feedback, reasoning, winner) is AES-256-GCM encrypted and uploaded to Walrus via Morse. A public **card** (rules, fighters, outcomes, sealed blob id + sha256) goes next to it.
-3. **Commit & bond.** `createRound(commitment, …)` on Arc, where `commitment = keccak256(DOMAIN, outcome, key, sha256(transcript))`, and the house escrows a USDC bond.
-4. **Bet.** Parimutuel USDC pools per outcome. The house address can't bet.
-5. **Reveal.** After betting closes, anyone holding the key calls `reveal(outcome, key, hash)`; the contract checks it against the commitment. Winners split the pool pro-rata minus a small fee (default 2%). If nobody backed the winner, everyone is refunded.
-6. **Miss the window?** Anyone can `cancel()`, and bettors get their stake back **plus the house's bond**.
-7. **Verify.** The web app (and `npm run verify -- <id>`) fetches both blobs from Walrus, checks them against Arc, decrypts with the revealed key, checks the hash, regenerates the secret from the seed, re-judges every move and recomputes the winner. 15 checks, all from public data.
+1. **Coach.** Anyone calls `coach(fighter, tip, amount)`: up to 140 characters plus a USDC stake (min 0.5). Unused tips can be withdrawn after an hour.
+2. **Play.** The house picks 3 fighters, gives each its journal and its highest-staked tips, and plays 5 matches from fresh random seeds. Claude only ever sees the rules, its own feedback, its journal and its tips.
+3. **Seal.** The bundle (seeds, secrets, every move, feedback, reasoning, the tips, all 5 results) is AES-256-GCM encrypted and uploaded to Walrus via Morse. A public **card** (fighters, the 5 games and their rules, the tips, sealed blob id + sha256) goes next to it.
+4. **Commit & bond.** `createRound(…)` on Arc with `commitment = keccak256(DOMAIN, uint8[5] outcomes, key, sha256(bundle))`; the house escrows a USDC bond, and the tips it used become bets on their fighters.
+5. **Bet.** Parimutuel USDC pools per outcome (each fighter, or Draw). The house address can't bet or coach.
+6. **Pick.** After betting closes anyone calls `draw()`, which schedules the pick on the next block; once it's mined, `pick = keccak256(blockhash, roundId) % 5`. An unread pick expires after 256 blocks and is **never re-rolled**: the round can then only be cancelled, bond to bettors.
+7. **Reveal.** Anyone holding the key calls `reveal(outcomes, key, hash)`; the contract checks the commitment and settles on the picked match. Winners split the pool pro-rata minus the fee (default 2%); winning coaches also split 25% of that fee. If nobody backed the winner, everyone is refunded.
+8. **Miss the window?** Anyone can `cancel()`, and bettors and coaches get their stake back **plus the house's bond**.
+9. **Verify.** The web app (and `npm run verify -- <id>`) checks the card and tips against Arc, the sealed bytes against the card, decrypts with the revealed key, checks the hash and commitment, recomputes the pick from the block hash, and re-referees every move of all five matches. 22 checks, all from public data.
 
 ## Quick start (local, about 1 minute)
 
@@ -82,7 +88,7 @@ Fighters use Claude automatically when credentials are present (`ant auth login`
    ```bash
    npm run house
    ```
-   One-offs: `npm run round -- --game codebreaker --minutes 10` and `npm run reveal`.
+   One-offs: `npm run round -- --matches 5 --minutes 10` and `npm run reveal`.
 5. Build the site (`dist/` is static, so host it anywhere):
    ```bash
    npm run build
@@ -94,13 +100,17 @@ Check any round independently, trusting only Arc and Walrus:
 npm run verify -- 12
 ```
 
+### Walrus mainnet (optional)
+
+Arc stays on testnet, but the Walrus side can store on mainnet. Set `MORSE_NETWORK=mainnet` and `MORSE_ALLOW_MAINNET=1` in `.env` (the same opt-in the Morse SDK's own scripts use, because mainnet writes spend real SUI and WAL), fund `SUI_PRIVATE_KEY` with mainnet SUI and WAL, then rerun steps 2–5. The aggregator (`aggregator.walrus-mainnet.walrus.space`) and upload relay (`upload-relay.mainnet.walrus.space`) switch with it. Morse's Seal encryption needs paid key servers on mainnet, but Sealed Arena doesn't use Seal: it encrypts with its own AES key, so nothing else changes. See <https://docs.morsecms.xyz/mainnet.html>.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-This runs 13 contract tests (escrow, payouts, fee, draws, no-winner refunds, bond slashing, access control), 12 shared tests (games, 120 simulated matches that must verify, tamper detection for lying feedback, forged winners and swapped secrets, sealing round-trips, a Solidity↔TypeScript commitment vector, Elo) and typechecks every package. `npm -w runner run smoke` runs a full local end-to-end: open, bet, verify sealed, reveal, verify (15/15), claim.
+This runs 22 contract tests (escrow, payouts, fees, voids, no-winner refunds, bond slashing, the block-hash pick and its no-re-roll expiry, coaching validation, tips turning into bets, coach fee share, access control, plus three randomised solvency runs across bundles, picks, tips and every ending, which must never pay out more than the contract holds), 14 shared tests (games, 120 simulated matches that must verify, tamper detection, Solidity↔TypeScript commitment and pick vectors, coached styles, bundle verification), 3 runner tests (the Claude fighter against a mocked API: prompt contents, tips as quoted advice, seeds and secrets never sent, fallbacks), and typechecks every package. `npm -w runner run smoke` runs a full local end-to-end: coach, open a 5-match round, bet, verify sealed, pick + reveal, verify (22/22), claim.
 
 ## Project layout
 
@@ -116,7 +126,10 @@ This runs 13 contract tests (escrow, payouts, fee, draws, no-winner refunds, bon
 * ✅ **The house can't change the outcome after bets.** The commitment is on Arc first.
 * ✅ **The house can't lie about feedback or the winner.** Anyone can re-judge every move from the revealed seed.
 * ✅ **The house can't hold funds hostage.** If it misses the reveal deadline, the bond goes to bettors.
-* ⚠️ **The house knows the result early.** The contract bars the house address from betting, and its bond and public record are at stake, but a sybil wallet could bet. Next steps: run matches inside a TEE (e.g. Nautilus) with attestation in the card, or play the match *after* betting closes from a seed committed beforehand.
+* ✅ **The house can't pick which match counts.** A block hash mined after betting closes decides, and an expired pick can't be re-rolled.
+* ✅ **The house can't fake coaching.** Every tip on the card is checked against the stake and text stored on Arc.
+* ⚠️ **The house knows all five results.** When they split (say 3–2), an insider betting from another wallet only knows the odds. When one fighter wins all five, it knows the answer, and because AI play isn't reproducible, a dishonest house could replay bundles until it got a one-sided one. The bond, the public record of how often bundles are one-sided and the house-can't-bet rule limit this but don't remove it. Removing it fully means running the matches inside a TEE (e.g. Nautilus) with attestation in the card.
+* ⚠️ **Only the house can unseal.** A Seal time-lock would let anyone decrypt after the deadline, but Morse's Seal policies are publisher/recipient only, so that needs a custom Sui policy; until then the bond covers a missing reveal.
 * ⚠️ **Morse requires deletable blobs.** The card pins the sealed blob's sha256, so any surviving copy still verifies.
 
 ---

@@ -9,7 +9,11 @@ export interface SealedRecord {
   roundId: string;
   network: string;
   arena: string;
-  outcome: number;
+  /** Outcome of each sealed match, in bundle order. */
+  outcomes: number[];
+  /** Summary of each sealed match. */
+  summaries: string[];
+  tipIds: number[];
   key: Hex;
   transcriptHash: Hex;
   commitment: Hex;
@@ -20,7 +24,8 @@ export interface SealedRecord {
   createdTx?: string;
   revealedTx?: string;
   status: "pending" | "open" | "revealed" | "cancelled" | "failed";
-  summary: string;
+  /** Set at reveal: index of the match the Arc block hash picked. */
+  pick?: number;
 }
 
 const file = () => path.join(config.stateDir, `${config.network}-rounds.json`);
@@ -48,7 +53,7 @@ export async function upsertRecord(rec: SealedRecord) {
   await saveLedger(all);
 }
 
-/** Keep the plaintext transcript too, so the house can always re-publish it. */
+/** Keep the plaintext bundle too, so the house can always re-publish it. */
 export async function archiveTranscript(name: string, json: string) {
   const dir = path.join(config.stateDir, "transcripts");
   await mkdir(dir, { recursive: true });

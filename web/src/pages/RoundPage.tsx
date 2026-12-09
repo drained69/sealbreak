@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
-import { verifyRound, type Check, type Transcript } from "@sealed-arena/shared";
+import type { RoundCard } from "@sealed-arena/shared";
 import { arena, errorMessage, publicClient, usdc, write } from "../lib/chain";
-import { fetchBlob } from "../lib/blobs";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../lib/store";
+import { useVerification } from "../lib/verify";
 import { fmtUsdc, parseUsdc, payoutMultiple, short } from "../lib/format";
 import { blobUrl, explorerAddress, explorerTx, NETWORK, WALRUSCAN_URL } from "../config";
 import { href } from "../lib/router";
@@ -27,10 +27,16 @@ export function RoundPage({ id }: { id: number }) {
           <a className="muted small" href={href("")}>← All rounds</a>
           <div className="row" style={{ margin: "10px 0 6px" }}>
             <PhaseBadge phase={phase} />
-            <span className="muted small">Round #{id}{card ? ` · ${card.game.emoji} ${card.game.name}` : ""}</span>
+            <span className="muted small">Round #{id}{card ? ` · ${card.matches.length} sealed match${card.matches.length === 1 ? "" : "es"} ${card.matches.map((m) => m.game.emoji).join("")}` : ""}</span>
           </div>
           <h1>{card ? card.fighters.map((f) => f.name).join(" vs ") : "Round"}</h1>
-          {card && <p className="muted" style={{ margin: "6px 0 0" }}>{card.game.tagline}</p>}
+          {card && (
+            <p className="muted" style={{ margin: "6px 0 0" }}>
+              {card.matches.length > 1
+                ? `${card.matches.length} matches already played and sealed. After betting closes, an Arc block hash picks the one that counts.`
+                : card.matches[0]!.game.tagline}
+            </p>
+          )}
         </div>
         <div className="countdown">
           {phase === "betting" && <><span className="muted small">Betting closes in</span><b><Countdown to={Number(v.r.bettingEndsAt)} /></b></>}
@@ -44,17 +50,14 @@ export function RoundPage({ id }: { id: number }) {
       <div className="layout">
         <div className="stack">
           {card && <BetPanel v={v} />}
-          {phase === "revealed" && <ReplaySection v={v} />}
+          {card && <MatchesPanel v={v} card={card} />}
+          {card && <CoachingPanel v={v} card={card} />}
           {card && <JournalPanel fighters={card.fighters} />}
-          {card && (
-            <div className="panel">
-              <h3>📜 Rules the fighters played under</h3>
-              <p className="muted small" style={{ marginBottom: 0 }}>{card.rules}</p>
-            </div>
-          )}
+          {card && <RulesPanel card={card} />}
         </div>
         <div className="stack">
           <ClaimPanel v={v} />
+          {v.r.numMatches > 1 && <PickPanel v={v} />}
           <SealPanel v={v} />
           <VerifyPanel v={v} />
         </div>
@@ -129,10 +132,13 @@ function BetPanel({ v }: { v: RoundView }) {
                 <div className="meta">
                   {i < card.fighters.length ? (card.fighters[i]!.model === "heuristic" ? "built-in brain" : card.fighters[i]!.model) : "dead heat: identical scores"}
                   {" · "}{fmtUsdc(pool)} USDC backed
+                  {coachTotal(card, i) > 0n && <> · 📣 {fmtUsdc(coachTotal(card, i))} from coaches</>}
                   {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}
                 </div>
               </div>
-              <div className="mult">{mult ? `${mult.toFixed(2)}×` : "-"}<small>{mult ? "current payout" : "no bets yet"}</small></div>
+              {v.r.status === 2
+                ? <div className="mult">{won && mult ? `${mult.toFixed(2)}×` : "-"}<small>{won ? (mult ? "paid out" : "nobody backed it") : "lost"}</small></div>
+                : <div className="mult">{mult ? `${mult.toFixed(2)}×` : "-"}<small>{mult ? "current payout" : "no bets yet"}</small></div>}
             </button>
           );
         })}
@@ -158,7 +164,7 @@ function BetPanel({ v }: { v: RoundView }) {
             </button>
           )}
           <p className="tiny faint" style={{ margin: 0 }}>
-            The result already exists. It was sealed on Walrus {card.sealedAt ? `at ${new Date(card.sealedAt).toLocaleString()}` : ""}, before this market opened, and nobody outside the house can read it until the reveal. Odds move as people bet; payouts are split pro-rata among winners when the round unseals.
+            Every match already happened. {card.matches.length > 1 ? `All ${card.matches.length} were` : "It was"} sealed on Walrus {card.sealedAt ? `at ${new Date(card.sealedAt).toLocaleString()}` : ""}, before this market opened.{card.matches.length > 1 ? " Which one decides the market is picked by an Arc block hash after betting closes, so nobody, not even the house, knows the deciding result now." : ""} Odds move as people bet; winners split the pool pro-rata when the round unseals.
           </p>
         </>
       )}
@@ -199,10 +205,13 @@ function ClaimPanel({ v }: { v: RoundView }) {
     );
   }
   if (!s.account || (claimable === 0n && !claimed)) return null;
+  // Settled as a void, or nobody backed the winner: everyone gets their stake back.
+  const refund = v.r.status === 2 && (v.r.outcome === 255 || (v.pools[v.r.outcome] ?? 0n) === 0n);
   return (
     <div className="panel stack" style={{ borderColor: "rgba(52,211,153,.4)" }}>
+      {refund && !claimed && <p className="small muted" style={{ margin: 0 }}>{v.r.outcome === 255 ? "This round was voided." : `Nobody backed ${v.card?.outcomes[v.r.outcome] ?? "the winner"}, so every stake is returned in full and the house takes no fee.`}</p>}
       <div className="row between">
-        <h3>{claimed ? "✓ Winnings claimed" : phase === "cancelled" ? "Refund + bond share ready" : "🎉 You called it"}</h3>
+        <h3>{claimed ? "✓ Claimed" : phase === "cancelled" ? "Refund + bond share ready" : refund ? "Full refund ready" : "🎉 You called it"}</h3>
         <a className="link small" href={href(`receipt/${v.id}/${s.account}`)}>receipt →</a>
       </div>
       {!claimed && (
@@ -224,14 +233,14 @@ function SealPanel({ v }: { v: RoundView }) {
       <div className="row">
         <span className="sealicon">{v.r.status === 2 ? "🔓" : "🔒"}</span>
         <div>
-          <h3>{v.r.status === 2 ? "Seal broken on Arc" : "The result is sealed"}</h3>
+          <h3>{v.r.status === 2 ? "Seal broken on Arc" : v.r.numMatches > 1 ? "The results are sealed" : "The result is sealed"}</h3>
           <div className="small muted">
-            {sealedAt ? <>Match played {new Date(sealedAt * 1000).toLocaleString()}{lead !== undefined && lead >= 0 ? `, ${lead < 120 ? `${lead}s` : `${Math.round(lead / 60)} min`} before betting opened` : ""}.</> : "Encrypted transcript stored on Walrus."}
+            {sealedAt ? <>{v.r.numMatches > 1 ? `${v.r.numMatches} matches` : "Match"} played {new Date(sealedAt * 1000).toLocaleString()}{lead !== undefined && lead >= 0 ? `, ${lead < 120 ? `${lead}s` : `${Math.round(lead / 60)} min`} before betting opened` : ""}.</> : "Encrypted bundle stored on Walrus."}
           </div>
         </div>
       </div>
       <dl className="kv">
-        <dt>Sealed transcript</dt>
+        <dt>Sealed bundle</dt>
         <dd><Ext href={blobUrl(v.r.sealedBlobId)}>{short(v.r.sealedBlobId, 8)}</Ext></dd>
         <dt>Public card</dt>
         <dd><Ext href={blobUrl(v.r.cardBlobId)}>{short(v.r.cardBlobId, 8)}</Ext></dd>
@@ -245,28 +254,14 @@ function SealPanel({ v }: { v: RoundView }) {
         <dd>{fmtUsdc(v.r.bond)} USDC</dd>
       </dl>
       <p className="tiny faint" style={{ margin: 0 }}>
-        commitment = keccak256(outcome, key, sha256(transcript)). The house can't change the winner after you bet, and if it never reveals, its bond goes to bettors.
+        commitment = keccak256(every match outcome, key, sha256(bundle)). The house can't change any result after you bet, and if it never reveals, its bond goes to bettors and coaches.
       </p>
     </div>
   );
 }
 
-function useVerification(v: RoundView) {
-  const [state, setState] = useState<{ running: boolean; checks: Check[]; ok?: boolean; transcript?: Transcript; error?: string }>({ running: false, checks: [] });
-  useEffect(() => {
-    let dead = false;
-    setState({ running: true, checks: [] });
-    verifyRound({ publicClient: publicClient as never, arena: arena.address, roundId: BigInt(v.id), fetchBlob })
-      .then((r) => !dead && setState({ running: false, checks: r.checks, ok: r.ok, transcript: r.transcript }))
-      .catch((e) => !dead && setState({ running: false, checks: [], error: (e as Error).message }));
-    return () => { dead = true; };
-  }, [v.id, v.r.status]);
-  return state;
-}
-
-
 function VerifyPanel({ v }: { v: RoundView }) {
-  const st = useVerification(v);
+  const st = useVerification(v.id, v.r.status, v.r.picked);
   const sealed = v.r.status !== 2;
   return (
     <div className="panel stack">
@@ -275,7 +270,7 @@ function VerifyPanel({ v }: { v: RoundView }) {
         <span className="badge walrus">Walrus</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        {sealed ? "Before the reveal we can already check that the sealed blob on Walrus is the one committed on Arc." : "We fetched the sealed blob from Walrus, decrypted it with the key revealed on Arc, and re-ran the referee on every move."}
+        {sealed ? "Before the reveal we can already check that the sealed blob on Walrus is the one committed on Arc." : "We fetched the sealed bundle from Walrus, decrypted it with the key revealed on Arc, checked the block-hash pick, and re-ran the referee on every move of every match."}
       </p>
       {st.running && <div className="small muted pulse">Fetching blobs and checking…</div>}
       {st.error && <div className="notice err">{st.error}</div>}
@@ -288,23 +283,171 @@ function VerifyPanel({ v }: { v: RoundView }) {
         ))}
       </ul>
       {!st.running && !sealed && st.ok !== undefined && (
-        <div className={`verdict ${st.ok ? "ok" : "bad"}`}>{st.ok ? "✅ Verified: sealed before betting, judged honestly." : "❌ Verification failed: don't trust this round."}</div>
+        <div className={`verdict ${st.ok ? "ok" : "bad"}`}>{st.ok ? "✅ Verified: sealed before betting, picked fairly, judged honestly." : "❌ Verification failed: don't trust this round."}</div>
       )}
       {sealed && !st.running && <div className="tiny faint">Full verification runs automatically after the reveal. You can also run <code>npm run verify -- {v.id}</code> yourself.</div>}
     </div>
   );
 }
 
-function ReplaySection({ v }: { v: RoundView }) {
-  const st = useVerification(v);
-  if (!st.transcript) return <div className="panel"><h2>Match replay</h2><p className="muted small pulse">Decrypting the transcript from Walrus…</p></div>;
+const coachTotal = (card: RoundCard, outcome: number) =>
+  card.coaching.filter((c) => card.fighters[outcome]?.id === c.fighterId).reduce((a, c) => a + BigInt(c.amount), 0n);
+
+/** The sealed matches: what's in the bundle before the reveal, every result and a replay after. */
+function MatchesPanel({ v, card }: { v: RoundView; card: RoundCard }) {
+  const st = useVerification(v.id, v.r.status, v.r.picked);
+  const revealed = v.r.status === 2;
+  const counted = revealed || v.r.picked ? v.r.pick : undefined;
+  const [sel, setSel] = useState<number>();
+  const shown = sel ?? counted ?? 0;
+  const bundle = revealed ? st.bundle : undefined;
+  const t = bundle?.matches[shown];
+  const name = (o: number | undefined) => (o === undefined ? "" : card.outcomes[o] ?? (o === 255 ? "Void" : `#${o}`));
+
   return (
     <div className="panel stack">
       <div className="row between">
-        <h2>Match replay</h2>
-        <span className="badge revealed">unsealed transcript</span>
+        <h2>{card.matches.length > 1 ? `${card.matches.length} sealed matches` : "The match"}</h2>
+        {revealed ? <span className="badge revealed">unsealed bundle</span> : <span className="badge">🔒 results hidden</span>}
       </div>
-      <Replay t={st.transcript} />
+      {card.matches.length > 1 && (
+        <div className="matchstrip">
+          {card.matches.map((m, i) => {
+            const o = v.matchOutcomes?.[i];
+            const f = o !== undefined ? card.fighters[o] : undefined;
+            return (
+              <button key={i} className={`matchchip${i === shown && revealed ? " sel" : ""}${i === counted ? " counted" : ""}`} disabled={!revealed} onClick={() => setSel(i)}>
+                <span className="tiny faint">{i === counted ? "★ " : ""}Match {i + 1}</span>
+                <span>{m.game.emoji} {m.game.name}</span>
+                <span className="small">{o === undefined ? <span className="faint">🔒 sealed</span> : <>{f ? `${f.emoji} ` : "🤝 "}<b>{name(o)}</b></>}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!revealed && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {card.matches.length > 1
+            ? v.r.picked
+              ? `Arc picked match ${v.r.pick + 1}. Its result unlocks when the house publishes the key.`
+              : "The house knows how every match went, but not which one will count: that's decided by an Arc block hash after betting closes. Results and replays unlock at the reveal."
+            : "Results and the replay unlock at the reveal."}
+        </p>
+      )}
+      {revealed && !bundle && <p className="muted small pulse" style={{ margin: 0 }}>Decrypting the bundle from Walrus…</p>}
+      {t && (
+        <>
+          {card.matches.length > 1 && (
+            <div className="row between small">
+              <b>{t.game.name}{shown === counted ? " · the match that counted" : " · didn't count"}</b>
+              <span className="muted">{tally(card, v.matchOutcomes ?? [])}</span>
+            </div>
+          )}
+          <Replay key={shown} t={t} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function tally(card: RoundCard, outcomes: number[]) {
+  const wins = card.outcomes.map((label, i) => [label, outcomes.filter((o) => o === i).length] as const).filter(([, n]) => n > 0);
+  return wins.map(([l, n]) => `${l} ${n}`).join(" · ");
+}
+
+/** Anyone can trigger the random pick once betting closes, so it never depends on the house showing up. */
+function PickPanel({ v }: { v: RoundView }) {
+  const s = useStore();
+  const phase = phaseOf(v.r);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string>();
+  const [head, setHead] = useState<bigint>();
+  useEffect(() => {
+    if (phase !== "unsealing" || v.r.picked || v.r.drawBlock === 0n) return;
+    publicClient.getBlockNumber({ cacheTime: 0 }).then(setHead).catch(() => {});
+  }, [phase, v.r.picked, v.r.drawBlock, s.tick]);
+  const expired = head !== undefined && v.r.drawBlock > 0n && head > v.r.drawBlock + 256n;
+
+  const pick = async () => {
+    if (!s.account) return;
+    setBusy(true); setErr(undefined);
+    try { await write(s.account, { ...arena, functionName: "draw", args: [BigInt(v.id)] }); await refreshRound(v.id); } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="panel stack">
+      <h3>🎲 Which match counts?</h3>
+      {v.r.picked ? (
+        <p className="small muted" style={{ margin: 0 }}>
+          <b style={{ color: "var(--text)" }}>Match {v.r.pick + 1} of {v.r.numMatches}</b>, picked by the hash of Arc block #{String(v.r.drawBlock)}, mined after betting closed.
+        </p>
+      ) : phase === "betting" ? (
+        <p className="small muted" style={{ margin: 0 }}>Decided after betting closes by the hash of a future Arc block. Nobody can know it yet.</p>
+      ) : v.r.status === 1 ? (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>
+            {v.r.drawBlock === 0n
+              ? "Betting is closed. Anyone can start the pick: it uses the hash of the next Arc block."
+              : expired
+                ? "The pick expired before anyone read it. There are no re-rolls, so this round can only be cancelled (bond to bettors)."
+                : `Waiting on Arc block #${String(v.r.drawBlock)}. The house's reveal reads it; anyone can also lock it in.`}
+          </p>
+          {s.account && !expired && (
+            <button className="btn" disabled={busy} onClick={pick}>{busy ? "Sending…" : v.r.drawBlock === 0n ? "Start the pick" : "Lock in the pick"}</button>
+          )}
+          {err && <div className="notice err">{err}</div>}
+        </>
+      ) : <p className="small muted" style={{ margin: 0 }}>No pick: the round was cancelled.</p>}
+    </div>
+  );
+}
+
+function CoachingPanel({ v, card }: { v: RoundView; card: RoundCard }) {
+  if (!card.coaching.length) {
+    return (
+      <div className="panel">
+        <div className="row between"><h3>📣 Coaching</h3><a className="link small" href={href("fighters")}>coach a fighter →</a></div>
+        <p className="small muted" style={{ marginBottom: 0 }}>No coaches backed these fighters before they played. Tip a fighter on its page: your tip is fed to it before its next round, and your stake rides on it there.</p>
+      </div>
+    );
+  }
+  const counted = v.r.status === 2 ? v.r.outcome : undefined;
+  return (
+    <div className="panel stack">
+      <div className="row between">
+        <h3>📣 What the coaches told them</h3>
+        <span className="muted small">winning coaches share {v.r.coachShareBps / 100}% of the house fee</span>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Fans staked USDC behind these tips before the matches were played. Every fighter read its tips in every sealed match, and each stake is a bet on that fighter in this round.</p>
+      {card.fighters.map((f, i) => {
+        const tips = card.coaching.filter((c) => c.fighterId === f.id);
+        if (!tips.length) return null;
+        return (
+          <div key={f.id}>
+            <div className="row"><Avatar f={f} /> <b>{f.name}</b>{counted === i && <span className="crown">♛</span>}</div>
+            <ul className="tips">
+              {tips.map((c) => (
+                <li key={c.tipId}><span>“{c.text}”</span><span className="tiny faint">{fmtUsdc(BigInt(c.amount))} USDC · {short(c.coach)}</span></li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function RulesPanel({ card }: { card: RoundCard }) {
+  const games = [...new Map(card.matches.map((m) => [m.game.id, m])).values()];
+  return (
+    <div className="panel stack">
+      <h3>📜 Rules the fighters played under</h3>
+      {games.map((m) => (
+        <div key={m.game.id}>
+          <b className="small">{m.game.emoji} {m.game.name}</b>
+          <p className="muted small" style={{ margin: "4px 0 0" }}>{m.rules}</p>
+        </div>
+      ))}
     </div>
   );
 }

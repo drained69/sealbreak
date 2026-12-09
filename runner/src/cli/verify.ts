@@ -30,7 +30,11 @@ main(async () => {
   });
   console.log(`\nRound #${id}${res.card ? `: ${res.card.title}` : ""}\n`);
   for (const c of res.checks) console.log(`  ${c.ok ? "✔" : "✖"} ${c.label}${c.detail ? `  (${c.detail})` : ""}`);
-  if (res.transcript) console.log(`\n  ${res.transcript.result.summary}`);
+  if (res.bundle) {
+    console.log("");
+    res.bundle.matches.forEach((m, i) =>
+      console.log(`  ${i === res.round.pick ? "★ counted" : "         "} match ${i + 1}: ${m.game.name}: ${m.result.summary}`));
+  }
   console.log(`\n${res.ok ? "✅ VERIFIED: this result was sealed before betting opened and the referee was honest." : "❌ NOT VERIFIED"}`);
   if (!res.ok) process.exitCode = 2;
 });

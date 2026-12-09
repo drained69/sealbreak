@@ -1,16 +1,17 @@
 import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { createCollection, createPublication, KeypairAdapter, morseConfig, StorageMode } from "@arcadiasystems/morse-sdk";
-import { config } from "../config.ts";
+import { assertWalrusNetworkAllowed, config } from "../config.ts";
 import { main } from "./args.ts";
 
 /** One-time: create the house's Morse publication + collection that every match is filed under. */
 main(async () => {
-  const cfg = morseConfig({ network: "testnet" });
-  const client = new SuiGrpcClient({ network: "testnet", baseUrl: cfg.rpcUrl });
+  assertWalrusNetworkAllowed();
+  const cfg = morseConfig({ network: config.walrusNetwork });
+  const client = new SuiGrpcClient({ network: config.walrusNetwork, baseUrl: cfg.rpcUrl });
   const keypair = Ed25519Keypair.fromSecretKey(config.morse.suiPrivateKey);
   const adapter = new KeypairAdapter(keypair, client);
-  console.log(`Sui address: ${keypair.toSuiAddress()}`);
+  console.log(`Walrus/Sui ${config.walrusNetwork} · Sui address: ${keypair.toSuiAddress()}`);
 
   const pub = await createPublication(adapter, cfg, { name: "Sealed Arena", slug: `sealed-arena-${Date.now().toString(36)}` });
   console.log(`✔ publication ${pub.publicationId}`);

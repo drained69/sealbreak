@@ -43,12 +43,32 @@ export const sealedArenaAbi = [
   },
   {
     "inputs": [],
+    "name": "BadTip",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "BettingClosed",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "BettingStillOpen",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DrawExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DrawNotScheduled",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DrawPending",
     "type": "error"
   },
   {
@@ -188,6 +208,81 @@ export const sealedArenaAbi = [
     "inputs": [
       {
         "indexed": true,
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "fighterId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "coach",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "text",
+        "type": "string"
+      }
+    ],
+    "name": "Coached",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "minTip",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint16",
+        "name": "coachShareBps",
+        "type": "uint16"
+      }
+    ],
+    "name": "CoachingSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "drawBlock",
+        "type": "uint64"
+      }
+    ],
+    "name": "DrawScheduled",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
         "internalType": "address",
         "name": "house",
         "type": "address"
@@ -226,6 +321,31 @@ export const sealedArenaAbi = [
     "inputs": [
       {
         "indexed": true,
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "pick",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "blockHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "MatchPicked",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
         "internalType": "address",
         "name": "previousOwner",
         "type": "address"
@@ -257,6 +377,12 @@ export const sealedArenaAbi = [
       },
       {
         "indexed": false,
+        "internalType": "uint8[]",
+        "name": "matchOutcomes",
+        "type": "uint8[]"
+      },
+      {
+        "indexed": false,
         "internalType": "bytes32",
         "name": "key",
         "type": "bytes32"
@@ -271,6 +397,12 @@ export const sealedArenaAbi = [
         "indexed": false,
         "internalType": "uint256",
         "name": "houseFee",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "coachCut",
         "type": "uint256"
       }
     ],
@@ -302,6 +434,12 @@ export const sealedArenaAbi = [
         "indexed": false,
         "internalType": "uint8",
         "name": "numOutcomes",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "numMatches",
         "type": "uint8"
       },
       {
@@ -345,6 +483,44 @@ export const sealedArenaAbi = [
     "type": "event"
   },
   {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "outcome",
+        "type": "uint8"
+      }
+    ],
+    "name": "TipUsed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      }
+    ],
+    "name": "TipWithdrawn",
+    "type": "event"
+  },
+  {
     "inputs": [],
     "name": "DOMAIN",
     "outputs": [
@@ -365,6 +541,19 @@ export const sealedArenaAbi = [
         "internalType": "uint16",
         "name": "",
         "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_MATCHES",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
       }
     ],
     "stateMutability": "view",
@@ -398,7 +587,46 @@ export const sealedArenaAbi = [
   },
   {
     "inputs": [],
+    "name": "MAX_TIPS_PER_ROUND",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_TIP_LENGTH",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "MIN_REVEAL_WINDOW",
+    "outputs": [
+      {
+        "internalType": "uint64",
+        "name": "",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "TIP_LOCK",
     "outputs": [
       {
         "internalType": "uint64",
@@ -528,9 +756,51 @@ export const sealedArenaAbi = [
   {
     "inputs": [
       {
-        "internalType": "uint8",
-        "name": "outcome",
-        "type": "uint8"
+        "internalType": "bytes32",
+        "name": "fighterId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "string",
+        "name": "text",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "coach",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "coachShareBps",
+    "outputs": [
+      {
+        "internalType": "uint16",
+        "name": "",
+        "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint8[]",
+        "name": "outcomes",
+        "type": "uint8[]"
       },
       {
         "internalType": "bytes32",
@@ -557,44 +827,66 @@ export const sealedArenaAbi = [
   {
     "inputs": [
       {
-        "internalType": "bytes32",
-        "name": "commitment",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "uint8",
-        "name": "numOutcomes",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint64",
-        "name": "bettingEndsAt",
-        "type": "uint64"
-      },
-      {
-        "internalType": "uint64",
-        "name": "revealDeadline",
-        "type": "uint64"
-      },
-      {
-        "internalType": "uint16",
-        "name": "feeBps",
-        "type": "uint16"
-      },
-      {
-        "internalType": "uint256",
-        "name": "bond",
-        "type": "uint256"
-      },
-      {
-        "internalType": "string",
-        "name": "cardBlobId",
-        "type": "string"
-      },
-      {
-        "internalType": "string",
-        "name": "sealedBlobId",
-        "type": "string"
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "commitment",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint8",
+            "name": "numOutcomes",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "numMatches",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "bettingEndsAt",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "revealDeadline",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint16",
+            "name": "feeBps",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint256",
+            "name": "bond",
+            "type": "uint256"
+          },
+          {
+            "internalType": "string",
+            "name": "cardBlobId",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "sealedBlobId",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32[]",
+            "name": "fighterIds",
+            "type": "bytes32[]"
+          },
+          {
+            "internalType": "uint256[]",
+            "name": "tipIds",
+            "type": "uint256[]"
+          }
+        ],
+        "internalType": "struct SealedArena.CreateParams",
+        "name": "p",
+        "type": "tuple"
       }
     ],
     "name": "createRound",
@@ -606,6 +898,81 @@ export const sealedArenaAbi = [
       }
     ],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      }
+    ],
+    "name": "draw",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getCoachPools",
+    "outputs": [
+      {
+        "internalType": "uint256[8]",
+        "name": "",
+        "type": "uint256[8]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "bettor",
+        "type": "address"
+      }
+    ],
+    "name": "getCoachStakes",
+    "outputs": [
+      {
+        "internalType": "uint256[8]",
+        "name": "",
+        "type": "uint256[8]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getMatchOutcomes",
+    "outputs": [
+      {
+        "internalType": "uint8[]",
+        "name": "",
+        "type": "uint8[]"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -666,8 +1033,23 @@ export const sealedArenaAbi = [
           },
           {
             "internalType": "uint8",
+            "name": "numMatches",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
             "name": "outcome",
             "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "pick",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bool",
+            "name": "picked",
+            "type": "bool"
           },
           {
             "internalType": "enum SealedArena.Status",
@@ -678,6 +1060,16 @@ export const sealedArenaAbi = [
             "internalType": "uint16",
             "name": "feeBps",
             "type": "uint16"
+          },
+          {
+            "internalType": "uint16",
+            "name": "coachShareBps",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint64",
+            "name": "drawBlock",
+            "type": "uint64"
           },
           {
             "internalType": "bytes32",
@@ -705,6 +1097,11 @@ export const sealedArenaAbi = [
             "type": "uint256"
           },
           {
+            "internalType": "uint256",
+            "name": "coachCut",
+            "type": "uint256"
+          },
+          {
             "internalType": "string",
             "name": "cardBlobId",
             "type": "string"
@@ -729,6 +1126,25 @@ export const sealedArenaAbi = [
         "internalType": "uint256",
         "name": "roundId",
         "type": "uint256"
+      }
+    ],
+    "name": "getRoundTips",
+    "outputs": [
+      {
+        "internalType": "uint256[]",
+        "name": "",
+        "type": "uint256[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "roundId",
+        "type": "uint256"
       },
       {
         "internalType": "address",
@@ -742,6 +1158,62 @@ export const sealedArenaAbi = [
         "internalType": "uint256[8]",
         "name": "",
         "type": "uint256[8]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getTip",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "coach",
+            "type": "address"
+          },
+          {
+            "internalType": "uint64",
+            "name": "createdAt",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "roundId",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint8",
+            "name": "outcome",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "fighterId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "string",
+            "name": "text",
+            "type": "string"
+          }
+        ],
+        "internalType": "struct SealedArena.Tip",
+        "name": "",
+        "type": "tuple"
       }
     ],
     "stateMutability": "view",
@@ -794,6 +1266,19 @@ export const sealedArenaAbi = [
   },
   {
     "inputs": [],
+    "name": "minTip",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "owner",
     "outputs": [
       {
@@ -820,9 +1305,9 @@ export const sealedArenaAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "uint8",
-        "name": "outcome",
-        "type": "uint8"
+        "internalType": "uint8[]",
+        "name": "outcomes",
+        "type": "uint8[]"
       },
       {
         "internalType": "bytes32",
@@ -851,6 +1336,24 @@ export const sealedArenaAbi = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "minTip_",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint16",
+        "name": "coachShareBps_",
+        "type": "uint16"
+      }
+    ],
+    "name": "setCoaching",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {
@@ -887,6 +1390,19 @@ export const sealedArenaAbi = [
     "name": "setLimits",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tipCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -937,6 +1453,19 @@ export const sealedArenaAbi = [
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "tipId",
+        "type": "uint256"
+      }
+    ],
+    "name": "withdrawTip",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   }
 ] as const;

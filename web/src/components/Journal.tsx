@@ -26,7 +26,7 @@ function Lessons({ j, limit }: { j: Journal; limit?: number }) {
       {entries.map((e) => (
         <li key={e.roundId} className={e.won ? "ok" : ""}>
           <span className="ic" style={{ background: e.won ? undefined : "var(--panel2)", color: e.won ? undefined : "var(--muted)" }}>{e.won ? "W" : e.place}</span>
-          <span>“{e.lesson}”<span className="d"><a className="link" href={href(`round/${e.roundId}`)}>#{e.roundId}</a> · {e.gameName}{e.author === "template" ? " · auto-noted" : ""}</span></span>
+          <span>“{e.lesson}”<span className="d"><a className="link" href={href(`round/${e.roundId}`)}>#{e.roundId}</a> · {e.gameName}{e.counted && e.counted.of > 1 ? ` · won ${e.counted.winsInBundle}/${e.counted.of} sealed` : ""}{e.tips?.length ? ` · 📣 ${e.tips.length} tip${e.tips.length === 1 ? "" : "s"}: ${e.tips.map((t) => `“${t.text}”`).join(" ")}` : ""}{e.author === "template" ? " · auto-noted" : ""}</span></span>
         </li>
       ))}
     </ul>

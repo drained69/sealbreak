@@ -1,6 +1,7 @@
 import { createRng } from "./rng.ts";
 import { getGame, type Attempt, type GameDef, type Turn } from "./games/index.ts";
 import type { FighterEntry, FighterProfile } from "./fighters.ts";
+import type { HeuristicStyle } from "./games/types.ts";
 import { decideResult, type Transcript } from "./match.ts";
 
 export interface BrainContext {
@@ -13,6 +14,33 @@ export interface BrainContext {
   fighter: FighterProfile;
   /** Lessons from the fighter's journal (its memory across matches). */
   memory: string[];
+  /** Tips from coaches who staked USDC on this fighter. */
+  coaching: Coaching[];
+}
+
+export interface Coaching {
+  text: string;
+  /** Stake behind the tip, in USDC. */
+  amount: number;
+}
+
+const STYLE_WORDS: [HeuristicStyle, RegExp][] = [
+  ["methodical", /\b(careful|patient|systematic|methodical|safe|eliminat\w*|slow)\b/i],
+  ["bold", /\b(bold|aggressive|risk\w*|gamble|go for it|fast|early|swing)\b/i],
+  ["intuitive", /\b(balance\w*|split\w*|even\w*|halve|middle|centre|center|pattern\w*)\b/i],
+  ["chaotic", /\b(random\w*|wild|chaos|chaotic|weird|surprise|unpredictable)\b/i],
+];
+
+/**
+ * The built-in brains can't read prose, so they take the playing style the
+ * coaches push hardest for (weighted by stake). Claude reads the tips themselves.
+ */
+export function coachedStyle(coaching: Coaching[], fallback: HeuristicStyle): HeuristicStyle {
+  const weight = new Map<HeuristicStyle, number>();
+  for (const c of coaching) for (const [style, re] of STYLE_WORDS) if (re.test(c.text)) weight.set(style, (weight.get(style) ?? 0) + c.amount);
+  let best: HeuristicStyle = fallback, top = 0;
+  for (const [style, w] of weight) if (w > top) (best = style), (top = w);
+  return best;
 }
 
 export interface BrainMove {
@@ -30,7 +58,7 @@ export function heuristicBrain(seed: string): Brain {
   return async (ctx) => {
     let rng = rngs.get(ctx.fighter.id);
     if (!rng) rngs.set(ctx.fighter.id, (rng = createRng(`${seed}:${ctx.fighter.id}`)));
-    const m = ctx.game.heuristicMove(ctx.publicInfo, ctx.turns, ctx.fighter.style, rng);
+    const m = ctx.game.heuristicMove(ctx.publicInfo, ctx.turns, coachedStyle(ctx.coaching, ctx.fighter.style), rng);
     return { ...m, brain: "heuristic" };
   };
 }
@@ -39,7 +67,7 @@ export interface PlayOptions {
   gameId: string;
   seed: string;
   nonce: string;
-  fighters: { profile: FighterProfile; model: string; brain: Brain; memory?: string[]; journalBlobId?: string }[];
+  fighters: { profile: FighterProfile; model: string; brain: Brain; memory?: string[]; coaching?: Coaching[]; journalBlobId?: string }[];
   onTurn?: (fighter: FighterProfile, turn: Turn, index: number) => void;
 }
 
@@ -55,7 +83,7 @@ export async function playMatch(opts: PlayOptions): Promise<Transcript> {
       const turns: Turn[] = [];
       for (let i = 0; i < game.maxTurns; i++) {
         const t0 = Date.now();
-        const choice = await f.brain({ game, publicInfo, rules, moveFormat, turns: [...turns], turnNumber: i + 1, fighter: f.profile, memory: f.memory ?? [] });
+        const choice = await f.brain({ game, publicInfo, rules, moveFormat, turns: [...turns], turnNumber: i + 1, fighter: f.profile, memory: f.memory ?? [], coaching: f.coaching ?? [] });
         const move = choice.move.slice(0, 64);
         const j = game.judge(secret, publicInfo, move);
         const turn: Turn = {

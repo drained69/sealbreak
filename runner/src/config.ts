@@ -30,6 +30,16 @@ function deployment(): Partial<Deployment> {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 }
 
+const WALRUS_NETWORK = (env("MORSE_NETWORK", "testnet") as "testnet" | "mainnet");
+if (WALRUS_NETWORK !== "testnet" && WALRUS_NETWORK !== "mainnet") throw new Error(`MORSE_NETWORK must be "testnet" or "mainnet", got "${WALRUS_NETWORK}"`);
+
+/** Refuse to spend real SUI/WAL unless explicitly allowed (same rule as the Morse SDK's own scripts). */
+export function assertWalrusNetworkAllowed() {
+  if (WALRUS_NETWORK === "mainnet" && process.env.MORSE_ALLOW_MAINNET !== "1") {
+    throw new Error("MORSE_NETWORK=mainnet writes cost real SUI and WAL. Set MORSE_ALLOW_MAINNET=1 to confirm.");
+  }
+}
+
 // Hardhat's well-known dev account #1. Only ever used against the local chain.
 const LOCAL_HOUSE_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 
@@ -53,14 +63,16 @@ export const config = {
   storage: (env("STORAGE", network === "local" ? "local" : "morse") as "local" | "morse"),
   blobDir: path.join(RUNNER_DIR, ".blobs"),
   blobServerPort: Number(env("BLOB_SERVER_PORT", "8787")),
-  walrusAggregator: env("WALRUS_AGGREGATOR_URL", "https://aggregator.walrus-testnet.walrus.space")!,
+  /** Walrus network Morse writes to. Mainnet spends real SUI + WAL, so it also needs MORSE_ALLOW_MAINNET=1. */
+  walrusNetwork: WALRUS_NETWORK,
+  walrusAggregator: env("WALRUS_AGGREGATOR_URL", `https://aggregator.walrus-${WALRUS_NETWORK}.walrus.space`)!,
   morse: {
-    get suiPrivateKey() { return req("SUI_PRIVATE_KEY", "a Sui testnet key (suiprivkey1...) holding SUI + WAL"); },
+    get suiPrivateKey() { return req("SUI_PRIVATE_KEY", `a Sui ${WALRUS_NETWORK} key (suiprivkey1...) holding SUI + WAL`); },
     publicationId: env("MORSE_PUBLICATION_ID"),
     publisherCapId: env("MORSE_PUBLISHER_CAP_ID"),
     collection: env("MORSE_COLLECTION", "rounds")!,
     epochs: Number(env("WALRUS_EPOCHS", "30")),
-    uploadRelay: env("WALRUS_UPLOAD_RELAY", "https://upload-relay.testnet.walrus.space"),
+    uploadRelay: env("WALRUS_UPLOAD_RELAY", `https://upload-relay.${WALRUS_NETWORK}.walrus.space`),
   },
 
   brain: (env("FIGHTER_BRAIN", "auto") as "auto" | "claude" | "heuristic"),
@@ -72,6 +84,8 @@ export const config = {
     bondUsdc: env("BOND_USDC", "1")!,
     feeBps: Number(env("FEE_BPS", "200")),
     fightersPerRound: Number(env("FIGHTERS_PER_ROUND", "3")),
+    matchesPerRound: Math.max(1, Math.min(8, Number(env("MATCHES_PER_ROUND", "5")))),
+    tipsPerFighter: Math.max(0, Number(env("TIPS_PER_FIGHTER", "3"))),
   },
   house: {
     targetOpenRounds: Number(env("HOUSE_OPEN_ROUNDS", "2")),

@@ -4,8 +4,9 @@ import { phaseOf, useStore } from "../lib/store";
 import { fmtUsdc } from "../lib/format";
 import { href } from "../lib/router";
 import { PhaseBadge } from "../components/bits";
+import { gameLine } from "../components/RoundTile";
 
-interface Position { id: number; stakes: bigint[]; claimable: bigint; claimed: boolean }
+interface Position { id: number; stakes: bigint[]; coached: bigint[]; claimable: bigint; claimed: boolean }
 
 export function MyBets() {
   const s = useStore();
@@ -17,12 +18,13 @@ export function MyBets() {
     if (!s.account) return;
     let dead = false;
     Promise.all(ids.map(async (id) => {
-      const [st, c, d] = await Promise.all([
+      const [st, cs, c, d] = await Promise.all([
         publicClient.readContract({ ...arena, functionName: "getStakes", args: [BigInt(id), s.account!] }),
+        publicClient.readContract({ ...arena, functionName: "getCoachStakes", args: [BigInt(id), s.account!] }),
         publicClient.readContract({ ...arena, functionName: "claimable", args: [BigInt(id), s.account!] }),
         publicClient.readContract({ ...arena, functionName: "claimed", args: [BigInt(id), s.account!] }),
       ]);
-      return { id, stakes: [...(st as readonly bigint[])], claimable: c as bigint, claimed: d as boolean };
+      return { id, stakes: [...(st as readonly bigint[])], coached: [...(cs as readonly bigint[])], claimable: c as bigint, claimed: d as boolean };
     })).then((all) => !dead && setPositions(all.filter((p) => p.stakes.some((x) => x > 0n))));
     return () => { dead = true; };
   }, [key]);
@@ -32,7 +34,7 @@ export function MyBets() {
   const unclaimed = positions?.reduce((a, p) => a + p.claimable, 0n) ?? 0n;
   return (
     <div className="wrap">
-      <div className="roundhead"><div><h1>My bets</h1><p className="muted" style={{ margin: "6px 0 0" }}>Every bet you placed, read straight from the Arena contract.</p></div>
+      <div className="roundhead"><div><h1>My bets</h1><p className="muted" style={{ margin: "6px 0 0" }}>Every bet you placed, and every coaching tip the house used, read straight from the Arena contract.</p></div>
         <div className="stats"><div className="stat"><b>{fmtUsdc(totalStaked)}</b><span>USDC staked</span></div><div className="stat"><b style={{ color: unclaimed ? "var(--good)" : undefined }}>{fmtUsdc(unclaimed)}</b><span>ready to claim</span></div></div>
       </div>
       {positions === null ? <div className="empty pulse">Reading positions…</div> : positions.length === 0 ? <div className="empty">No bets yet. <a className="link" href={href("")}>Find an open round →</a></div> : (
@@ -47,9 +49,9 @@ export function MyBets() {
                 const won = revealed && (p.stakes[v.r.outcome] ?? 0n) > 0n;
                 return (
                   <tr key={p.id}>
-                    <td><a className="link" href={href(`round/${p.id}`)}>#{p.id} {v.card ? `${v.card.game.emoji} ${v.card.game.name}` : ""}</a></td>
+                    <td><a className="link" href={href(`round/${p.id}`)}>#{p.id} {v.card ? gameLine(v.card) : ""}</a></td>
                     <td><PhaseBadge phase={phaseOf(v.r)} /></td>
-                    <td className="small">{p.stakes.map((x, i) => x > 0n ? <div key={i}>{fmtUsdc(x)} on <b>{labels[i] ?? `#${i}`}</b></div> : null)}</td>
+                    <td className="small">{p.stakes.map((x, i) => x > 0n ? <div key={i}>{fmtUsdc(x)} on <b>{labels[i] ?? `#${i}`}</b>{(p.coached[i] ?? 0n) > 0n && <span className="muted"> (📣 {fmtUsdc(p.coached[i]!)} as coach)</span>}</div> : null)}</td>
                     <td className="small">{revealed ? (won ? <b style={{ color: "var(--good)" }}>Won · {labels[v.r.outcome]}</b> : <span className="muted">Lost · {labels[v.r.outcome]} won</span>) : v.r.status === 3 ? "Refunded + bond" : "sealed"}</td>
                     <td>{p.claimable > 0n ? <a className="btn small primary" href={href(`round/${p.id}`)}>Claim {fmtUsdc(p.claimable)}</a> : (p.claimed || won) ? <a className="link small" href={href(`receipt/${p.id}/${s.account}`)}>receipt</a> : null}</td>
                   </tr>
