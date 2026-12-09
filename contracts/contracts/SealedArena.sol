@@ -5,6 +5,8 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {IERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol";
 
 /// @title Sealed Arena
 /// @notice Parimutuel USDC markets on AI agent matches that were played *before*
@@ -27,7 +29,12 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 ///      - outcomes:       winning outcome of each sealed match, in bundle order
 ///      - key:            32-byte AES-256-GCM key that decrypts the sealed blob
 ///      - transcriptHash: sha256 of the plaintext bundle
-contract SealedArena is Ownable, ReentrancyGuard {
+///
+///      Mainnet safety: the owner can pause new rounds, bets and tips (never claims,
+///      reveals, picks or refunds), and cap the size of a single bet or tip. Bets and
+///      tips also come in EIP-2612 permit flavours, so a first bet is one signature +
+///      one transaction instead of approve + bet.
+contract SealedArena is Ownable, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     bytes32 public constant DOMAIN = keccak256("SEALED_ARENA_V2");
@@ -106,6 +113,9 @@ contract SealedArena is Ownable, ReentrancyGuard {
     uint256 public minBond;
     uint256 public minTip;
     uint16 public coachShareBps;
+    /// @notice Largest single bet / tip; 0 = no cap.
+    uint256 public maxBet;
+    uint256 public maxTip;
 
     mapping(address => bool) public isHouse;
 
@@ -126,6 +136,7 @@ contract SealedArena is Ownable, ReentrancyGuard {
     event HouseSet(address indexed house, bool allowed);
     event LimitsSet(uint256 minBet, uint256 minBond);
     event CoachingSet(uint256 minTip, uint16 coachShareBps);
+    event CapsSet(uint256 maxBet, uint256 maxTip);
     event RoundCreated(
         uint256 indexed roundId,
         address indexed house,
@@ -190,6 +201,22 @@ contract SealedArena is Ownable, ReentrancyGuard {
         emit LimitsSet(minBet_, minBond_);
     }
 
+    function setCaps(uint256 maxBet_, uint256 maxTip_) external onlyOwner {
+        maxBet = maxBet_;
+        maxTip = maxTip_;
+        emit CapsSet(maxBet_, maxTip_);
+    }
+
+    /// @notice Stop new rounds, bets and tips. Claims, reveals, picks, cancels and tip
+    ///         withdrawals keep working, so a pause can never trap funds.
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
     function setCoaching(uint256 minTip_, uint16 coachShareBps_) external onlyOwner {
         if (coachShareBps_ > 10_000 || minTip_ == 0) revert BadParams();
         minTip = minTip_;
@@ -201,9 +228,26 @@ contract SealedArena is Ownable, ReentrancyGuard {
 
     /// @notice Back a fighter with a strategy tip. The stake becomes a bet on that
     ///         fighter in the round where the house uses the tip.
-    function coach(bytes32 fighterId, string calldata text, uint256 amount) external nonReentrant returns (uint256 tipId) {
+    function coach(bytes32 fighterId, string calldata text, uint256 amount) external nonReentrant whenNotPaused returns (uint256 tipId) {
+        return _coach(fighterId, text, amount);
+    }
+
+    /// @notice coach() with an EIP-2612 permit for the stake: no separate approve.
+    function coachWithPermit(bytes32 fighterId, string calldata text, uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s)
+        external
+        nonReentrant
+        whenNotPaused
+        returns (uint256 tipId)
+    {
+        _permit(amount, deadline, v, r, s);
+        return _coach(fighterId, text, amount);
+    }
+
+    function _coach(bytes32 fighterId, string calldata text, uint256 amount) internal returns (uint256 tipId) {
         uint256 len = bytes(text).length;
-        if (fighterId == bytes32(0) || len == 0 || len > MAX_TIP_LENGTH || amount < minTip) revert BadTip();
+        if (fighterId == bytes32(0) || len == 0 || len > MAX_TIP_LENGTH || amount < minTip || (maxTip != 0 && amount > maxTip)) {
+            revert BadTip();
+        }
         if (isHouse[msg.sender]) revert HouseCannotBet();
         usdc.safeTransferFrom(msg.sender, address(this), amount);
         tipId = ++tipCount;
@@ -231,7 +275,7 @@ contract SealedArena is Ownable, ReentrancyGuard {
     // ---------------------------------------------------------------- house
 
     /// @notice Open a round for a bundle of matches that has already been played and sealed.
-    function createRound(CreateParams calldata p) external nonReentrant returns (uint256 roundId) {
+    function createRound(CreateParams calldata p) external nonReentrant whenNotPaused returns (uint256 roundId) {
         if (!isHouse[msg.sender]) revert NotHouse();
         if (
             p.commitment == bytes32(0) || p.numOutcomes < 2 || p.numOutcomes > MAX_OUTCOMES || p.numMatches == 0
@@ -381,12 +425,32 @@ contract SealedArena is Ownable, ReentrancyGuard {
 
     // ---------------------------------------------------------------- bettors
 
-    function bet(uint256 roundId, uint8 outcome, uint256 amount) external nonReentrant {
+    function bet(uint256 roundId, uint8 outcome, uint256 amount) external nonReentrant whenNotPaused {
+        _bet(roundId, outcome, amount);
+    }
+
+    /// @notice bet() with an EIP-2612 permit: one signature + one transaction.
+    function betWithPermit(uint256 roundId, uint8 outcome, uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s)
+        external
+        nonReentrant
+        whenNotPaused
+    {
+        _permit(amount, deadline, v, r, s);
+        _bet(roundId, outcome, amount);
+    }
+
+    /// @dev A front-run permit (someone else submitted the same signature) is fine:
+    ///      the allowance is already there, so the failure is ignored.
+    function _permit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) internal {
+        try IERC20Permit(address(usdc)).permit(msg.sender, address(this), amount, deadline, v, r, s) {} catch {}
+    }
+
+    function _bet(uint256 roundId, uint8 outcome, uint256 amount) internal {
         Round storage r = _rounds[roundId];
         if (r.status != Status.Open) revert BadStatus();
         if (block.timestamp >= r.bettingEndsAt) revert BettingClosed();
         if (outcome >= r.numOutcomes) revert BadOutcome();
-        if (amount < minBet || amount == 0) revert BadParams();
+        if (amount < minBet || amount == 0 || (maxBet != 0 && amount > maxBet)) revert BadParams();
         if (msg.sender == r.house) revert HouseCannotBet();
 
         usdc.safeTransferFrom(msg.sender, address(this), amount);
@@ -404,6 +468,21 @@ contract SealedArena is Ownable, ReentrancyGuard {
         claimed[roundId][msg.sender] = true;
         usdc.safeTransfer(msg.sender, amount);
         emit Claimed(roundId, msg.sender, amount);
+    }
+
+    /// @notice Claim winnings, refunds and bond shares from many rounds in one transaction.
+    ///         Rounds with nothing to claim are skipped.
+    function claimMany(uint256[] calldata roundIds) external nonReentrant returns (uint256 total) {
+        for (uint256 i; i < roundIds.length; ++i) {
+            uint256 id = roundIds[i];
+            uint256 amount = claimable(id, msg.sender);
+            if (amount == 0) continue;
+            claimed[id][msg.sender] = true;
+            total += amount;
+            emit Claimed(id, msg.sender, amount);
+        }
+        if (total == 0) revert NothingToClaim();
+        usdc.safeTransfer(msg.sender, total);
     }
 
     // ---------------------------------------------------------------- views
