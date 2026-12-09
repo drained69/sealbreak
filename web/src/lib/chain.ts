@@ -1,4 +1,5 @@
-import { createPublicClient, createWalletClient, custom, http, type Address, type EIP1193Provider, type Hash } from "viem";
+import { createPublicClient, createWalletClient, custom, http, parseAbi, parseSignature, type Address, type EIP1193Provider, type Hash } from "viem";
+import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { sealedArenaAbi, usdcAbi } from "@sealed-arena/shared";
 import { ARENA_ADDRESS, CHAIN, RPC_URL, USDC_ADDRESS } from "../config";
 
@@ -11,6 +12,35 @@ declare global {
 }
 
 export const hasInjectedWallet = () => typeof window !== "undefined" && !!window.ethereum;
+
+// ───────────── Guest wallet ─────────────
+// A key kept in this browser's localStorage, so people can play without installing a wallet.
+// Anyone with access to this browser profile can spend it: meant for small amounts.
+const GUEST_KEY = "sa:guestKey";
+let guestCache: PrivateKeyAccount | undefined;
+
+export function guestAccount(): PrivateKeyAccount | undefined {
+  if (guestCache) return guestCache;
+  const k = localStorage.getItem(GUEST_KEY) as `0x${string}` | null;
+  return k ? (guestCache = privateKeyToAccount(k)) : undefined;
+}
+export function createGuest(): Address {
+  if (!localStorage.getItem(GUEST_KEY)) localStorage.setItem(GUEST_KEY, generatePrivateKey());
+  return guestAccount()!.address;
+}
+export const guestPrivateKey = () => localStorage.getItem(GUEST_KEY) ?? undefined;
+export function importGuest(key: string): Address {
+  const k = (key.trim().startsWith("0x") ? key.trim() : `0x${key.trim()}`) as `0x${string}`;
+  const acct = privateKeyToAccount(k); // throws on a bad key
+  localStorage.setItem(GUEST_KEY, k);
+  guestCache = acct;
+  return acct.address;
+}
+export function forgetGuest() {
+  localStorage.removeItem(GUEST_KEY);
+  guestCache = undefined;
+}
+export const isGuest = (a?: Address) => !!a && guestAccount()?.address.toLowerCase() === a.toLowerCase();
 
 export async function connectWallet(): Promise<Address> {
   if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask or Rabby.");
@@ -43,18 +73,76 @@ export async function ensureChain() {
 }
 
 export function walletClient(account: Address) {
+  const g = guestAccount();
+  if (g && g.address.toLowerCase() === account.toLowerCase()) return createWalletClient({ chain: CHAIN, account: g, transport: http(RPC_URL) });
   if (!window.ethereum) throw new Error("No browser wallet");
   return createWalletClient({ chain: CHAIN, account, transport: custom(window.ethereum) });
 }
 
+type Call = { address: Address; abi: readonly unknown[]; functionName: string; args: readonly unknown[] };
+
 /** Simulate first (to surface revert reasons), then send and wait. */
-export async function write(account: Address, req: { address: Address; abi: readonly unknown[]; functionName: string; args: readonly unknown[] }): Promise<Hash> {
-  await ensureChain();
-  const { request } = await publicClient.simulateContract({ ...req, account } as never);
+export async function write(account: Address, req: Call): Promise<Hash> {
+  const guest = isGuest(account);
+  if (!guest) await ensureChain();
+  const { request } = await publicClient.simulateContract({ ...req, account: guest ? guestAccount()! : account } as never);
   const hash = await walletClient(account).writeContract(request as never);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error("Transaction reverted");
   return hash;
+}
+
+// ───────────── One-tap payments (EIP-2612 permit) ─────────────
+const permitAbi = parseAbi([
+  "function name() view returns (string)",
+  "function version() view returns (string)",
+  "function nonces(address) view returns (uint256)",
+]);
+let tokenDomain: Promise<{ name: string; version: string }> | undefined;
+const getTokenDomain = () =>
+  (tokenDomain ??= Promise.all([
+    publicClient.readContract({ address: USDC_ADDRESS, abi: permitAbi, functionName: "name" }),
+    // Circle's USDC uses version "2"; fall back to that if the token has no version().
+    publicClient.readContract({ address: USDC_ADDRESS, abi: permitAbi, functionName: "version" }).catch(() => "2"),
+  ]).then(([name, version]) => ({ name, version })));
+
+async function signPermit(account: Address, value: bigint) {
+  const [{ name, version }, nonce] = await Promise.all([
+    getTokenDomain(),
+    publicClient.readContract({ address: USDC_ADDRESS, abi: permitAbi, functionName: "nonces", args: [account] }),
+  ]);
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 30 * 60);
+  const typed = {
+    domain: { name, version, chainId: CHAIN.id, verifyingContract: USDC_ADDRESS },
+    types: { Permit: [
+      { name: "owner", type: "address" }, { name: "spender", type: "address" }, { name: "value", type: "uint256" },
+      { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" },
+    ] },
+    primaryType: "Permit" as const,
+    message: { owner: account, spender: ARENA_ADDRESS, value, nonce, deadline },
+  };
+  const g = isGuest(account) ? guestAccount()! : undefined;
+  const sig = g ? await g.signTypedData(typed) : await walletClient(account).signTypedData({ account, ...typed });
+  const { v, r, s } = parseSignature(sig);
+  return [deadline, Number(v ?? 27n), r, s] as const;
+}
+
+/**
+ * Pay `amount` USDC into the arena and call `fn` in one transaction when possible:
+ * enough allowance → plain call; otherwise a signed permit + `${fn}WithPermit`;
+ * if the token or wallet can't do that, approve once and call.
+ */
+export async function payAndCall(account: Address, amount: bigint, fn: "bet" | "coach", args: readonly unknown[], allowance?: bigint): Promise<Hash> {
+  if (allowance !== undefined && allowance >= amount) return write(account, { ...arena, functionName: fn, args });
+  try {
+    const permit = await signPermit(account, amount);
+    return await write(account, { ...arena, functionName: `${fn}WithPermit`, args: [...args, ...permit] });
+  } catch (e) {
+    if ((e as { code?: number }).code === 4001) throw e; // the user said no
+    console.info("Permit path unavailable, falling back to approve + call:", (e as Error).message?.split("\n")[0]);
+  }
+  await write(account, { ...usdc, functionName: "approve", args: [arena.address, amount] });
+  return write(account, { ...arena, functionName: fn, args });
 }
 
 /** Turn viem / wallet errors into one readable line. */
@@ -65,7 +153,8 @@ export function errorMessage(e: unknown): string {
   const friendly: Record<string, string> = {
     BettingClosed: "Betting on this round has closed.",
     BadOutcome: "That outcome doesn't exist for this round.",
-    BadParams: "Amount is below the minimum bet.",
+    BadParams: "Amount is below the minimum or above the per-bet limit.",
+    EnforcedPause: "The arena is paused for new bets and tips. Claims and refunds still work.",
     HouseCannotBet: "The house can't bet on its own rounds.",
     NothingToClaim: "Nothing to claim for this wallet.",
     BadStatus: "This round isn't in the right state for that.",
@@ -76,5 +165,7 @@ export function errorMessage(e: unknown): string {
     BettingStillOpen: "Betting is still open.",
   };
   if (name && friendly[name]) return friendly[name]!;
+  const msg = err?.shortMessage ?? err?.message ?? "";
+  if (/insufficient funds|exceeds balance/i.test(msg)) return "Not enough USDC in this wallet (USDC also pays the network fee).";
   return (err?.shortMessage ?? err?.message ?? String(e)).split("\n")[0]!;
 }

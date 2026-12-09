@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
 import type { RoundCard } from "@sealed-arena/shared";
-import { arena, errorMessage, publicClient, usdc, write } from "../lib/chain";
+import { arena, errorMessage, payAndCall, publicClient, write } from "../lib/chain";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../lib/store";
 import { useVerification } from "../lib/verify";
+import { placePracticeBet, setPractice, usePractice } from "../lib/practice";
 import { fmtUsdc, parseUsdc, payoutMultiple, short } from "../lib/format";
 import { blobUrl, explorerAddress, explorerTx, IS_ARC, USDC_LABEL, WALRUSCAN_URL } from "../config";
 import { href } from "../lib/router";
@@ -73,6 +74,8 @@ function BetPanel({ v }: { v: RoundView }) {
   const open = phase === "betting";
   const [sel, setSel] = useState<number | null>(null);
   const [amount, setAmount] = useState("5");
+  const practice = usePractice();
+  const play = practice.on;
   const [busy, setBusy] = useState<string>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string }>();
   const [stakes, setStakes] = useState<bigint[]>([]);
@@ -86,22 +89,26 @@ function BetPanel({ v }: { v: RoundView }) {
   let amt = 0n;
   try { amt = parseUsdc(amount); } catch { /* invalid input */ }
   const total = v.r.totalPool;
-  const needsApproval = s.allowance !== undefined && s.allowance < amt;
-  const tooSmall = s.minBet !== undefined && amt < s.minBet;
-  const insufficient = s.balance !== undefined && amt > s.balance;
+  const tooSmall = !play && s.minBet !== undefined && amt < s.minBet;
+  const insufficient = play ? amt > practice.balance : s.balance !== undefined && amt > s.balance;
+  const myPractice = practice.bets.filter((b) => b.roundId === v.id);
   const projected = sel === null || amt === 0n ? null
     : (Number(amt) * (Number(total + amt) * (1 - v.r.feeBps / 10_000))) / Number((v.pools[sel] ?? 0n) + amt);
 
   const place = async () => {
-    if (!s.account || sel === null) return;
+    if (sel === null) return;
     setMsg(undefined);
+    if (play) {
+      try {
+        placePracticeBet(v.id, sel, amt);
+        setMsg({ ok: true, text: `Practice bet placed: ${amount} play USDC on ${card.outcomes[sel]}. It settles from the real result when this round unseals.` });
+      } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+      return;
+    }
+    if (!s.account) return;
     try {
-      if (needsApproval) {
-        setBusy("Approving USDC…");
-        await write(s.account, { ...usdc, functionName: "approve", args: [arena.address, 2n ** 255n] });
-      }
       setBusy("Placing bet…");
-      const tx = await write(s.account, { ...arena, functionName: "bet", args: [BigInt(v.id), sel, amt] });
+      const tx = await payAndCall(s.account, amt, "bet", [BigInt(v.id), sel, amt], s.allowance);
       setMsg({ ok: true, text: `Bet placed: ${amount} USDC on ${card.outcomes[sel]}.`, tx });
       await Promise.all([refreshRound(v.id), refreshAccount()]);
     } catch (e) {
@@ -134,6 +141,7 @@ function BetPanel({ v }: { v: RoundView }) {
                   {" · "}{fmtUsdc(pool)} USDC backed
                   {coachTotal(card, i) > 0n && <> · 📣 {fmtUsdc(coachTotal(card, i))} from coaches</>}
                   {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}
+                  {myPractice.some((b) => b.outcome === i) && <b style={{ color: "var(--arc)" }}> · 🎮 practice: {fmtUsdc(myPractice.filter((b) => b.outcome === i).reduce((a, b) => a + b.amount, 0n))}</b>}
                 </div>
               </div>
               {v.r.status === 2
@@ -156,13 +164,18 @@ function BetPanel({ v }: { v: RoundView }) {
             </div>
             {projected !== null && <span className="small muted">if it wins: <b style={{ color: "var(--good)" }}>≈{(projected / 1e6).toFixed(2)} USDC</b></span>}
           </div>
-          {!s.account ? (
-            <div className="notice">Connect a wallet to bet. {IS_ARC ? `You'll need ${USDC_LABEL} (it's also the gas token).` : ""}</div>
+          {!s.account && !play ? (
+            <div className="notice">
+              Connect a wallet or tap "Play without a wallet" to bet. {IS_ARC ? `You'll need ${USDC_LABEL} (it's also the network fee).` : ""}{" "}
+              Or <button className="link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit" }} onClick={() => setPractice(true)}>try it with play money first</button>.
+            </div>
           ) : (
-            <button className="btn primary block" disabled={sel === null || amt === 0n || tooSmall || insufficient || !!busy} onClick={place}>
-              {busy ?? (sel === null ? "Choose an outcome" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : insufficient ? "Not enough USDC" : `${needsApproval ? "Approve & bet" : "Bet"} ${amount} USDC on ${card.outcomes[sel]}`)}
+            <button className={`btn block ${play ? "practice" : "primary"}`} disabled={sel === null || amt === 0n || tooSmall || insufficient || !!busy} onClick={place}>
+              {busy ?? (sel === null ? "Choose who wins" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : insufficient ? (play ? "Not enough play money" : "Not enough USDC")
+                : play ? `🎮 Practice bet ${amount} on ${card.outcomes[sel]}` : `Bet ${amount} USDC on ${card.outcomes[sel]}`)}
             </button>
           )}
+          {play && <p className="tiny" style={{ margin: 0, color: "var(--arc)" }}>Practice mode: play money only, nothing is sent to Arc. Switch it off at the top to bet real USDC.</p>}
           <p className="tiny faint" style={{ margin: 0 }}>
             Every match already happened. {card.matches.length > 1 ? `All ${card.matches.length} were` : "It was"} sealed on Walrus {card.sealedAt ? `at ${new Date(card.sealedAt).toLocaleString()}` : ""}, before this market opened.{card.matches.length > 1 ? " Which one decides the market is picked by an Arc block hash after betting closes, so nobody, not even the house, knows the deciding result now." : ""} Odds move as people bet; winners split the pool pro-rata when the round unseals.
           </p>
@@ -263,29 +276,43 @@ function SealPanel({ v }: { v: RoundView }) {
 function VerifyPanel({ v }: { v: RoundView }) {
   const st = useVerification(v.id, v.r.status, v.r.picked);
   const sealed = v.r.status !== 2;
+  const [proof, setProof] = useState(false);
+  const shown = st.checks.filter((c) => !(sealed && c.label === "Unsealed on Arc"));
+  const passed = shown.filter((c) => c.ok).length;
+  const allOk = !st.running && !st.error && shown.length > 0 && passed === shown.length;
+  const summary = st.running ? null
+    : !allOk ? { cls: "bad", head: "⚠️ Something doesn't add up", text: "At least one check failed. Don't bet on this round until it's explained." }
+    : sealed ? { cls: "ok", head: "🔒 Fair so far", text: "The results were locked away on Walrus before betting opened, and Arc holds a fingerprint of them, so nobody can change them now." }
+    : { cls: "ok", head: "✅ Fair and verified", text: "Your browser just re-checked everything: the results were locked before anyone bet, Arc picked the deciding match at random, and every move followed the rules." };
   return (
     <div className="panel stack">
       <div className="row between">
-        <h3>🔍 Verified in your browser</h3>
-        <span className="badge walrus">Walrus</span>
+        <h3>Is this round fair?</h3>
+        <span className="badge walrus">checked in your browser</span>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        {sealed ? "Before the reveal we can already check that the sealed blob on Walrus is the one committed on Arc." : "We fetched the sealed bundle from Walrus, decrypted it with the key revealed on Arc, checked the block-hash pick, and re-ran the referee on every move of every match."}
-      </p>
-      {st.running && <div className="small muted pulse">Fetching blobs and checking…</div>}
+      {st.running && <div className="small muted pulse">Checking the sealed results on Walrus against Arc…</div>}
+      {summary && (
+        <div className={`fairbox ${summary.cls}`}>
+          <b>{summary.head}</b>
+          <span className="small">{summary.text}</span>
+        </div>
+      )}
       {st.error && <div className="notice err">{st.error}</div>}
-      <ul className="checks">
+      <button className="btn small ghost" style={{ alignSelf: "flex-start" }} onClick={() => setProof(!proof)}>
+        {proof ? "Hide proof" : `See proof (${passed}/${shown.length} checks passed)`}
+      </button>
+      {proof && <p className="small muted" style={{ margin: 0 }}>
+        {sealed ? "Before the reveal we can already check that the sealed blob on Walrus is the one committed on Arc." : "We fetched the sealed bundle from Walrus, decrypted it with the key revealed on Arc, checked the block-hash pick, and re-ran the referee on every move of every match."}
+      </p>}
+      {proof && <ul className="checks">
         {st.checks.filter((c) => !(sealed && c.label === "Unsealed on Arc")).map((c, i) => (
           <li key={i} className={c.ok ? "ok" : "bad"} style={{ animationDelay: `${i * 60}ms` }}>
             <span className="ic">{c.ok ? "✓" : "✕"}</span>
             <span>{c.label}{c.detail && <span className="d">{c.detail}</span>}</span>
           </li>
         ))}
-      </ul>
-      {!st.running && !sealed && st.ok !== undefined && (
-        <div className={`verdict ${st.ok ? "ok" : "bad"}`}>{st.ok ? "✅ Verified: sealed before betting, picked fairly, judged honestly." : "❌ Verification failed: don't trust this round."}</div>
-      )}
-      {sealed && !st.running && <div className="tiny faint">Full verification runs automatically after the reveal. You can also run <code>npm run verify -- {v.id}</code> yourself.</div>}
+      </ul>}
+      {proof && sealed && !st.running && <div className="tiny faint">Full verification runs automatically after the reveal. You can also run <code>npm run verify -- {v.id}</code> yourself.</div>}
     </div>
   );
 }

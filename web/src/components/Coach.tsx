@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FighterEntry } from "@sealed-arena/shared";
 import { fighterKey } from "@sealed-arena/shared";
-import { arena, errorMessage, usdc, write } from "../lib/chain";
+import { arena, errorMessage, payAndCall, write } from "../lib/chain";
 import { refreshAccount, refreshTips, useStore, type TipView } from "../lib/store";
 import { fmtDuration, fmtUsdc, parseUsdc, short } from "../lib/format";
 import { href } from "../lib/router";
@@ -24,18 +24,13 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
   const len = bytes(text.trim());
   const tooSmall = s.minTip !== undefined && amt < s.minTip;
   const insufficient = s.balance !== undefined && amt > s.balance;
-  const needsApproval = s.allowance !== undefined && s.allowance < amt;
 
   const send = async () => {
     if (!s.account) return;
     setMsg(undefined);
     try {
-      if (needsApproval) {
-        setBusy("Approving USDC…");
-        await write(s.account, { ...usdc, functionName: "approve", args: [arena.address, 2n ** 255n] });
-      }
       setBusy("Sending tip…");
-      const tx = await write(s.account, { ...arena, functionName: "coach", args: [fighterKey(f.id), text.trim(), amt] });
+      const tx = await payAndCall(s.account, amt, "coach", [fighterKey(f.id), text.trim(), amt], s.allowance);
       setMsg({ ok: true, text: `Tip staked. ${f.name} reads it before its next round; your ${amount} USDC rides on it there.`, tx });
       setText("");
       await Promise.all([refreshTips(), refreshAccount()]);
@@ -72,7 +67,7 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
         <div className="notice">Connect a wallet to coach. {IS_ARC ? `You'll need ${USDC_LABEL}.` : ""}</div>
       ) : (
         <button className="btn primary block" disabled={!!busy || len === 0 || len > MAX || amt === 0n || tooSmall || insufficient} onClick={send}>
-          {busy ?? (len === 0 ? "Write a tip" : len > MAX ? "Tip is too long" : tooSmall ? `Minimum tip is ${fmtUsdc(s.minTip!)} USDC` : insufficient ? "Not enough USDC" : `${needsApproval ? "Approve & stake" : "Stake"} ${amount} USDC on this tip`)}
+          {busy ?? (len === 0 ? "Write a tip" : len > MAX ? "Tip is too long" : tooSmall ? `Minimum tip is ${fmtUsdc(s.minTip!)} USDC` : insufficient ? "Not enough USDC" : `Stake ${amount} USDC on this tip`)}
         </button>
       )}
       {msg && <div className={`notice ${msg.ok ? "ok" : "err"}`}>{msg.text} {msg.tx && explorerTx(msg.tx) && <Ext href={explorerTx(msg.tx)}>view tx</Ext>}</div>}

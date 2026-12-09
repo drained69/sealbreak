@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useRoute, href, type Route } from "./lib/router";
 import { useStore } from "./lib/store";
 import { WalletButton } from "./components/WalletButton";
+import { setPractice, usePractice } from "./lib/practice";
+import { fmtUsdc } from "./lib/format";
 import { Home } from "./pages/Home";
 import { RoundPage } from "./pages/RoundPage";
 import { FightersPage, FighterPage } from "./pages/Fighters";
@@ -14,6 +16,7 @@ import { Ext } from "./components/bits";
 export function App() {
   const route = useRoute();
   useStore();
+  const practice = usePractice();
   useEffect(() => { window.scrollTo(0, 0); }, [route.name, (route as { id?: unknown }).id]);
   const active = (n: Route["name"][]) => (n.includes(route.name) ? "active" : "");
 
@@ -33,7 +36,8 @@ export function App() {
             <a className={active(["how"])} href={href("how")}>How it works</a>
           </div>
           <span className="netbadge"><span className="dot" />{CHAIN.name}</span>
-          <WalletButton />
+          <PracticeToggle />
+          {!practice.on && <WalletButton />}
         </div>
       </nav>
       <main>
@@ -52,5 +56,16 @@ export function App() {
         </footer>
       </div>
     </>
+  );
+}
+
+function PracticeToggle() {
+  const p = usePractice();
+  return p.on ? (
+    <button className="practicepill on" onClick={() => setPractice(false)} title="Switch to real USDC">
+      🎮 <b>{fmtUsdc(p.balance)}</b> <span className="wide">play USDC</span> <span className="faint">· exit</span>
+    </button>
+  ) : (
+    <button className="practicepill" onClick={() => setPractice(true)} title="Bet play money on real rounds. No wallet needed.">🎮 Practice</button>
   );
 }

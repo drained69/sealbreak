@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { hexToString, type Address } from "viem";
 import type { RoundCard, RoundOnChain } from "@sealed-arena/shared";
-import { arena, publicClient, usdc } from "./chain";
+import { arena, guestAccount, publicClient, usdc } from "./chain";
 import { fetchCard } from "./blobs";
+import { settlePractice } from "./practice";
 
 export type Phase = "betting" | "unsealing" | "revealed" | "cancelled" | "expired";
 
@@ -97,6 +98,7 @@ export async function refresh() {
     const rounds = new Map(state.rounds);
     loaded.forEach((v) => v && rounds.set(v.id, v));
     set({ rounds, tips, loaded: true, error: undefined, minBet });
+    settlePractice(rounds);
     if (state.account) await refreshAccount();
   } catch (e) {
     set({ loaded: true, error: (e as Error).message });
@@ -174,11 +176,16 @@ function start() {
   void refresh();
   setInterval(() => void refresh(), 6000);
   setInterval(() => set({ tick: state.tick + 1 }), 1000);
+  const saved = localStorage.getItem("sa:account");
+  const guest = guestAccount();
+  if (saved && guest && guest.address.toLowerCase() === saved.toLowerCase()) setAccount(guest.address);
   const eth = window.ethereum;
   if (eth) {
-    eth.on?.("accountsChanged", (accs: string[]) => setAccount(accs[0] as Address | undefined));
-    const saved = localStorage.getItem("sa:account");
-    if (saved) {
+    eth.on?.("accountsChanged", (accs: string[]) => {
+      if (state.account && guestAccount()?.address === state.account) return; // the extension doesn't control the guest wallet
+      setAccount(accs[0] as Address | undefined);
+    });
+    if (saved && !(guest && guest.address.toLowerCase() === saved.toLowerCase())) {
       eth.request({ method: "eth_accounts" }).then((accs) => {
         const list = accs as Address[];
         if (list.some((x) => x.toLowerCase() === saved.toLowerCase())) setAccount(list[0]);
