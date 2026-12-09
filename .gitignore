@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+dist/
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+runner/.house/
+runner/.blobs/
+*.log
+contracts/deployments/local.json

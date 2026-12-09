@@ -1,0 +1,25 @@
+{
+  "name": "sealed-arena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["shared", "runner", "web"],
+  "scripts": {
+    "test": "npm run test:contracts && npm run test:shared && npm run typecheck",
+    "test:contracts": "cd contracts && npx hardhat test",
+    "test:shared": "npm -w shared test",
+    "typecheck": "npm -w shared run typecheck && npm -w runner run typecheck && npm -w web run typecheck",
+    "dev:local": "node scripts/dev-local.mjs",
+    "deploy:arc": "cd contracts && npx hardhat run scripts/deploy.js --network arcTestnet",
+    "morse:setup": "npm -w runner run morse:setup",
+    "round": "npm -w runner run round --",
+    "reveal": "npm -w runner run reveal",
+    "verify": "npm -w runner run verify --",
+    "house": "npm -w runner run house",
+    "web": "npm -w web run dev",
+    "build": "npm -w web run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

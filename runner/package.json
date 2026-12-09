@@ -1,0 +1,28 @@
+{
+  "name": "@sealed-arena/runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "round": "tsx src/cli/round.ts",
+    "reveal": "tsx src/cli/reveal.ts",
+    "house": "tsx src/cli/house.ts",
+    "blobs": "tsx src/cli/blob-server.ts",
+    "morse:setup": "tsx src/cli/morse-setup.ts",
+    "verify": "tsx src/cli/verify.ts",
+    "smoke": "tsx src/cli/smoke.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sealed-arena/shared": "*",
+    "@anthropic-ai/sdk": "*",
+    "@arcadiasystems/morse-sdk": "~0.12.0",
+    "@mysten/sui": "2.39.1",
+    "@mysten/walrus": "1.2.39",
+    "@mysten/seal": "1.5.4",
+    "dotenv": "^16.4.5",
+    "viem": "^2.21.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": { "tsx": "^4.19.0", "@types/node": "^22.0.0" }
+}
