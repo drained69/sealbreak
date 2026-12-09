@@ -1,5 +1,9 @@
 import type { Hex, PublicClient } from "viem";
-import { computeCommitment, isRoundCard, sha256Hex, unseal, verifyTranscript, sealedArenaAbi, type Check, type RoundCard, type Transcript } from "@sealed-arena/shared";
+import { computeCommitment } from "./commitment.ts";
+import { isRoundCard, type RoundCard } from "./card.ts";
+import { sha256Hex, unseal } from "./seal.ts";
+import { verifyTranscript, type Check, type Transcript } from "./match.ts";
+import { sealedArenaAbi } from "./abi.ts";
 
 export interface RoundOnChain {
   house: string;

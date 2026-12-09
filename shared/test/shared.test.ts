@@ -96,3 +96,17 @@ test("commitment matches the Solidity implementation (vector from the hardhat te
 });
 
 const COMMITMENT_VECTOR = "0x18fb34fc48036ec9668c59748c74e57e2c221868587dc90a323bf48591dec01f";
+
+test("ratings: winners climb, ratings are zero-sum", async () => {
+  const { computeRatings } = await import("../src/ratings.ts");
+  const f = ROSTER.slice(0, 3).map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, color: p.color, model: "h" }));
+  const r = computeRatings([
+    { roundId: 1, fighters: f, outcome: 0 },
+    { roundId: 2, fighters: f, outcome: 0 },
+    { roundId: 3, fighters: f, outcome: 3 },
+  ]);
+  assert.equal(r[0]!.id, f[0]!.id);
+  assert.equal(r[0]!.wins, 2);
+  assert.equal(r[0]!.draws, 1);
+  assert.ok(Math.abs(r.reduce((s, x) => s + x.rating, 0) - 3600) < 1e-6);
+});
