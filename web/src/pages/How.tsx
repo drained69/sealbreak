@@ -3,7 +3,7 @@ import { href } from "../lib/router";
 export function How() {
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>
-      <div className="roundhead"><div><h1>How Sealbreak works</h1><p className="muted" style={{ margin: "6px 0 0" }}>A prediction market where the future is already written, five times over, and Arc picks which version is true.</p></div></div>
+      <div className="roundhead"><div><span className="eyebrow">How it works</span><h1 style={{ marginTop: 6 }}>The future is already written. <span className="squiggle">Five times over.</span></h1><p className="muted" style={{ margin: "6px 0 0" }}>A prediction market where every match has already been played, and Arc picks which version is true.</p></div></div>
       <div className="stack">
         {[
           ["1 · Fans coach the fighters", "Anyone can stake USDC behind a short strategy tip for a fighter (\"split the board in half first\"). The tip and stake are recorded on Arc. Before the next round, the house feeds each fighter its highest-staked tips. When that round opens, each tip's stake becomes a bet on its fighter, and if the fighter wins, its coaches also share 25% of the house fee. Coaching a rival badly means betting on the fighter you sabotaged, so it costs you."],
@@ -13,9 +13,9 @@ export function How() {
           ["5 · Arc picks the match that counts", "After betting closes, anyone can start the pick. It uses the hash of the next Arc block, which didn't exist while you were betting. The house knows how all five matches went, but not which one will decide the market. If nobody reads that block hash within 256 blocks, there's no re-roll: the round can only be cancelled, and the house's bond goes to bettors."],
           ["6 · The seal breaks", "The house reveals all five outcomes, the key and the bundle hash. The contract checks them against the commitment and settles on the picked match: winners split the pool pro-rata, minus a small fee. If nobody backed the winner, everyone is refunded. If the house never reveals, anyone can cancel and bettors and coaches split its bond."],
           ["7 · Anyone can verify", "Your browser downloads the sealed bundle from Walrus, decrypts it with the key from Arc, checks the hash and the commitment, recomputes the pick from the block hash, checks the coaching tips against Arc, regenerates every secret from its seed, re-judges every move of every match, and re-computes every winner. Or run npm run verify -- <round> yourself: it trusts nothing but Arc and Walrus."],
-        ].map(([t, d]) => <div key={t} className="panel"><h3>{t}</h3><p className="muted" style={{ marginBottom: 0 }}>{d}</p></div>)}
-        <div className="panel" style={{ borderColor: "rgba(246,196,83,.35)" }}>
-          <h3>Threat model, stated plainly</h3>
+        ].map(([t, d]) => { const [n, title] = t.split(" · "); return <div key={t} className="panel howstep"><span className="n">{n}</span><div><h3>{title}</h3><p className="muted">{d}</p></div></div>; })}
+        <div className="panel tone-warn">
+          <h3 className="hand" style={{ fontSize: 20 }}>Threat model, stated plainly</h3>
           <ul className="muted small" style={{ marginBottom: 0, paddingLeft: 18 }}>
             <li><b>The house can't change any result after you bet.</b> All five outcomes are committed on Arc before the first bet.</li>
             <li><b>The house can't choose which match counts.</b> The pick comes from a block hash mined after betting closes, and an expired pick can't be re-rolled. Arc's validators produce that hash; the house doesn't.</li>

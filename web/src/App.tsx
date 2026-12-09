@@ -11,7 +11,7 @@ import { MyBets } from "./pages/MyBets";
 import { Receipt } from "./pages/Receipt";
 import { How } from "./pages/How";
 import { ARENA_ADDRESS, CHAIN, explorerAddress, NETWORK } from "./config";
-import { Ext } from "./components/bits";
+import { Ext, Logo } from "./components/bits";
 
 export function App() {
   const route = useRoute();
@@ -28,7 +28,7 @@ export function App() {
     <>
       <nav className="nav">
         <div className="wrap">
-          <a className="logo" href={href("")}><span className="mark">🔒</span>Sealbreak</a>
+          <a href={href("")} aria-label="Sealbreak home"><Logo by /></a>
           <div className="navlinks">
             <a className={active(["home", "round"])} href={href("")}>Arena</a>
             <a className={active(["fighters", "fighter"])} href={href("fighters")}>Fighters</a>
@@ -40,7 +40,7 @@ export function App() {
           {!practice.on && <WalletButton />}
         </div>
       </nav>
-      {s.paused && <div className="pausebar">⏸ New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
+      {s.paused && <div className="pausebar">New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
       <main>
         {route.name === "home" && <Home />}
         {route.name === "round" && <RoundPage id={route.id} />}
@@ -52,8 +52,8 @@ export function App() {
       </main>
       <div className="wrap">
         <footer className="footer">
-          <span>Sealbreak · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : NETWORK === "arc" ? " (testnet)" : " (mainnet)"}</span>
-          <span>Arena contract <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
+          <span className="row wrapflex" style={{ gap: 12 }}><Logo /><span>USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " · local dev mode" : NETWORK === "arc" ? " · testnet" : ""}</span></span>
+          <span>A <a className="link" href="https://growtendril.xyz" target="_blank" rel="noreferrer">GrowTendril</a> experiment · arena <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
         </footer>
       </div>
     </>

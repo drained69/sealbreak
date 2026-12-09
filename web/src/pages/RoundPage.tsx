@@ -205,7 +205,7 @@ function ClaimPanel({ v }: { v: RoundView }) {
 
   if (phase === "expired") {
     return (
-      <div className="panel stack" style={{ borderColor: "rgba(248,113,113,.4)" }}>
+      <div className="panel stack tone-bad">
         <h3>⏰ The house missed its reveal deadline</h3>
         <p className="small muted" style={{ margin: 0 }}>Anyone can cancel this round. Every bettor then gets their stake back plus a share of the house's {fmtUsdc(v.r.bond)} USDC bond.</p>
         {s.account && (
@@ -222,7 +222,7 @@ function ClaimPanel({ v }: { v: RoundView }) {
   // Settled as a void, or nobody backed the winner: everyone gets their stake back.
   const refund = v.r.status === 2 && (v.r.outcome === 255 || (v.pools[v.r.outcome] ?? 0n) === 0n);
   return (
-    <div className="panel stack" style={{ borderColor: "rgba(52,211,153,.4)" }}>
+    <div className="panel stack tone-good">
       {refund && !claimed && <p className="small muted" style={{ margin: 0 }}>{v.r.outcome === 255 ? "This round was voided." : `Nobody backed ${v.card?.outcomes[v.r.outcome] ?? "the winner"}, so every stake is returned in full and the house takes no fee.`}</p>}
       <div className="row between">
         <h3>{claimed ? "✓ Claimed" : phase === "cancelled" ? "Refund + bond share ready" : refund ? "Full refund ready" : "🎉 You called it"}</h3>
