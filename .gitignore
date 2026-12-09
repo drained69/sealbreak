@@ -9,3 +9,4 @@ runner/.house/
 runner/.blobs/
 *.log
 contracts/deployments/local.json
+.env.*.local

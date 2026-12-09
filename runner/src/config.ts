@@ -20,9 +20,9 @@ const req = (k: string, hint: string) => {
   return v;
 };
 
-export type NetworkName = "local" | "arc";
+export type NetworkName = "local" | "arc" | "arc-mainnet";
 const network = (env("NETWORK", "local") as NetworkName);
-if (network !== "local" && network !== "arc") throw new Error(`NETWORK must be "local" or "arc", got "${network}"`);
+if (!["local", "arc", "arc-mainnet"].includes(network)) throw new Error(`NETWORK must be "local", "arc" or "arc-mainnet", got "${network}"`);
 
 interface Deployment { chainId: number; arena: Address; usdc: Address; deployBlock: number }
 function deployment(): Partial<Deployment> {
@@ -45,8 +45,11 @@ const LOCAL_HOUSE_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f46
 
 export const config = {
   network,
-  rpcUrl: network === "local" ? env("LOCAL_RPC_URL", "http://127.0.0.1:8545")! : env("ARC_RPC_URL", "https://rpc.testnet.arc.network")!,
-  explorerUrl: env("ARC_EXPLORER_URL", "https://testnet.arcscan.app")!,
+  rpcUrl: network === "local" ? env("LOCAL_RPC_URL", "http://127.0.0.1:8545")!
+    : network === "arc-mainnet" ? env("ARC_MAINNET_RPC_URL", "https://rpc.mainnet.arc.io")!
+    : env("ARC_RPC_URL", "https://rpc.testnet.arc.network")!,
+  explorerUrl: network === "arc-mainnet" ? env("ARC_MAINNET_EXPLORER_URL", "https://explorer.arc.io")! : env("ARC_EXPLORER_URL", "https://testnet.arcscan.app")!,
+  mainnetChainId: Number(env("ARC_MAINNET_CHAIN_ID", "5042")),
   get arenaAddress(): Address {
     const a = (env("ARENA_ADDRESS") as Address | undefined) ?? deployment().arena;
     if (!a) throw new Error(`No arena address: deploy first (npm run dev:local or npm run deploy:arc) or set ARENA_ADDRESS`);
@@ -57,7 +60,7 @@ export const config = {
   },
   get housePrivateKey(): Hex {
     if (network === "local") return (env("HOUSE_PRIVATE_KEY", LOCAL_HOUSE_KEY) as Hex);
-    return req("HOUSE_PRIVATE_KEY", "an Arc testnet key funded with USDC from faucet.circle.com") as Hex;
+    return req("HOUSE_PRIVATE_KEY", network === "arc-mainnet" ? "the house's Arc mainnet hot key, holding a little USDC for gas and bonds" : "an Arc testnet key funded with USDC from faucet.circle.com") as Hex;
   },
 
   storage: (env("STORAGE", network === "local" ? "local" : "morse") as "local" | "morse"),

@@ -5,7 +5,7 @@ import { arena, errorMessage, publicClient, usdc, write } from "../lib/chain";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../lib/store";
 import { useVerification } from "../lib/verify";
 import { fmtUsdc, parseUsdc, payoutMultiple, short } from "../lib/format";
-import { blobUrl, explorerAddress, explorerTx, NETWORK, WALRUSCAN_URL } from "../config";
+import { blobUrl, explorerAddress, explorerTx, IS_ARC, USDC_LABEL, WALRUSCAN_URL } from "../config";
 import { href } from "../lib/router";
 import { Avatar, Countdown, Copy, DRAW_STYLE, Ext, PhaseBadge } from "../components/bits";
 import { Replay } from "../replay/Replay";
@@ -157,7 +157,7 @@ function BetPanel({ v }: { v: RoundView }) {
             {projected !== null && <span className="small muted">if it wins: <b style={{ color: "var(--good)" }}>≈{(projected / 1e6).toFixed(2)} USDC</b></span>}
           </div>
           {!s.account ? (
-            <div className="notice">Connect a wallet to bet. {NETWORK === "arc" ? "You'll need Arc testnet USDC (it's also the gas token)." : ""}</div>
+            <div className="notice">Connect a wallet to bet. {IS_ARC ? `You'll need ${USDC_LABEL} (it's also the gas token).` : ""}</div>
           ) : (
             <button className="btn primary block" disabled={sel === null || amt === 0n || tooSmall || insufficient || !!busy} onClick={place}>
               {busy ?? (sel === null ? "Choose an outcome" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : insufficient ? "Not enough USDC" : `${needsApproval ? "Approve & bet" : "Bet"} ${amount} USDC on ${card.outcomes[sel]}`)}
@@ -244,7 +244,7 @@ function SealPanel({ v }: { v: RoundView }) {
         <dd><Ext href={blobUrl(v.r.sealedBlobId)}>{short(v.r.sealedBlobId, 8)}</Ext></dd>
         <dt>Public card</dt>
         <dd><Ext href={blobUrl(v.r.cardBlobId)}>{short(v.r.cardBlobId, 8)}</Ext></dd>
-        {NETWORK === "arc" && <><dt>Walruscan</dt><dd><Ext href={WALRUSCAN_URL.replace("{id}", v.r.sealedBlobId)}>blob</Ext></dd></>}
+        {IS_ARC && <><dt>Walruscan</dt><dd><Ext href={WALRUSCAN_URL.replace("{id}", v.r.sealedBlobId)}>blob</Ext></dd></>}
         <dt>Commitment</dt>
         <dd title={v.r.commitment}>{short(v.r.commitment, 10)} <Copy text={v.r.commitment} /></dd>
         {v.r.status === 2 && <><dt>Revealed key</dt><dd title={v.r.key}>{short(v.r.key, 10)}</dd></>}

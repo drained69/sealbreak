@@ -1,10 +1,12 @@
 import { createPublicClient, createWalletClient, http, type Address, type Chain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { arcTestnet, localChain, sealedArenaAbi, usdcAbi } from "@sealed-arena/shared";
+import { arcMainnet, arcTestnet, localChain, sealedArenaAbi, usdcAbi } from "@sealed-arena/shared";
 import { config } from "./config.ts";
 
 export function chain(): Chain {
-  return config.network === "local" ? localChain(config.rpcUrl) : arcTestnet(config.rpcUrl, config.explorerUrl);
+  if (config.network === "local") return localChain(config.rpcUrl);
+  if (config.network === "arc-mainnet") return arcMainnet(config.rpcUrl, config.explorerUrl, config.mainnetChainId);
+  return arcTestnet(config.rpcUrl, config.explorerUrl);
 }
 
 export function clients() {

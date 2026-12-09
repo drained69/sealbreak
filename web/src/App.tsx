@@ -47,7 +47,7 @@ export function App() {
       </main>
       <div className="wrap">
         <footer className="footer">
-          <span>Sealed Arena · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : ""}</span>
+          <span>Sealed Arena · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : NETWORK === "arc" ? " (testnet)" : " (mainnet)"}</span>
           <span>Arena contract <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
         </footer>
       </div>

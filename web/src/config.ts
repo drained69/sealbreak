@@ -1,12 +1,22 @@
-import { arcTestnet, localChain, ARC_USDC_ADDRESS } from "@sealed-arena/shared";
+import { arcMainnet, arcTestnet, localChain, ARC_USDC_ADDRESS } from "@sealed-arena/shared";
 import type { Address } from "viem";
 
 const e = import.meta.env;
 
-export const NETWORK = (e.VITE_NETWORK ?? "arc") as "local" | "arc";
-export const RPC_URL: string = e.VITE_RPC_URL ?? (NETWORK === "local" ? "http://127.0.0.1:8545" : "https://rpc.testnet.arc.network");
-export const EXPLORER_URL: string = e.VITE_EXPLORER_URL ?? (NETWORK === "arc" ? "https://testnet.arcscan.app" : "");
-export const CHAIN = NETWORK === "local" ? localChain(RPC_URL) : arcTestnet(RPC_URL, EXPLORER_URL);
+export const NETWORK = (e.VITE_NETWORK ?? "arc") as "local" | "arc" | "arc-mainnet";
+export const IS_MAINNET = NETWORK === "arc-mainnet";
+/** True on any real Arc network (testnet or mainnet), false on the local dev chain. */
+export const IS_ARC = NETWORK !== "local";
+const DEFAULT_RPC = { local: "http://127.0.0.1:8545", arc: "https://rpc.testnet.arc.network", "arc-mainnet": "https://rpc.mainnet.arc.io" };
+const DEFAULT_EXPLORER = { local: "", arc: "https://testnet.arcscan.app", "arc-mainnet": "https://explorer.arc.io" };
+export const RPC_URL: string = e.VITE_RPC_URL ?? DEFAULT_RPC[NETWORK];
+export const EXPLORER_URL: string = e.VITE_EXPLORER_URL ?? DEFAULT_EXPLORER[NETWORK];
+export const CHAIN =
+  NETWORK === "local" ? localChain(RPC_URL)
+  : IS_MAINNET ? arcMainnet(RPC_URL, EXPLORER_URL, Number(e.VITE_CHAIN_ID ?? 5042))
+  : arcTestnet(RPC_URL, EXPLORER_URL);
+/** "Arc testnet USDC" or "USDC on Arc", for copy. */
+export const USDC_LABEL = IS_MAINNET ? "USDC on Arc" : "Arc testnet USDC";
 export const ARENA_ADDRESS = (e.VITE_ARENA_ADDRESS ?? "") as Address;
 export const USDC_ADDRESS = (e.VITE_USDC_ADDRESS ?? ARC_USDC_ADDRESS) as Address;
 export const BLOB_URL_TEMPLATE: string = e.VITE_BLOB_URL_TEMPLATE ?? "https://aggregator.walrus-testnet.walrus.space/v1/blobs/{id}";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { connectWallet, errorMessage, hasInjectedWallet, usdc, write } from "../lib/chain";
 import { refreshAccount, setAccount, useStore } from "../lib/store";
 import { fmtUsdc, short } from "../lib/format";
-import { FAUCET_URL, NETWORK } from "../config";
+import { FAUCET_URL, IS_MAINNET, NETWORK } from "../config";
 
 export function WalletButton() {
   const s = useStore();
@@ -39,7 +39,7 @@ export function WalletButton() {
 
   return (
     <div className="row">
-      {s.balance !== undefined && s.balance < 5_000_000n && (
+      {s.balance !== undefined && s.balance < 5_000_000n && !IS_MAINNET && (
         NETWORK === "local"
           ? <button className="btn small" disabled={busy} onClick={faucet}>+1000 test USDC</button>
           : <a className="btn small" href={FAUCET_URL} target="_blank" rel="noreferrer">Get test USDC ↗</a>

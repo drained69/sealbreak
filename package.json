@@ -12,13 +12,16 @@
     "typecheck": "npm -w shared run typecheck && npm -w runner run typecheck && npm -w web run typecheck",
     "dev:local": "node scripts/dev-local.mjs",
     "deploy:arc": "cd contracts && npx hardhat run scripts/deploy.js --network arcTestnet",
+    "deploy:arc-mainnet": "cd contracts && npx hardhat run scripts/deploy.js --network arcMainnet",
+    "arena:admin": "cd contracts && npx hardhat run scripts/admin.js",
     "morse:setup": "npm -w runner run morse:setup",
     "round": "npm -w runner run round --",
     "reveal": "npm -w runner run reveal",
     "verify": "npm -w runner run verify --",
     "house": "npm -w runner run house",
     "web": "npm -w web run dev",
-    "build": "npm -w web run build"
+    "build": "npm -w web run build",
+    "build:mainnet": "npm -w web run build:mainnet"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

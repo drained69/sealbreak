@@ -5,7 +5,7 @@ import { arena, errorMessage, usdc, write } from "../lib/chain";
 import { refreshAccount, refreshTips, useStore, type TipView } from "../lib/store";
 import { fmtDuration, fmtUsdc, parseUsdc, short } from "../lib/format";
 import { href } from "../lib/router";
-import { explorerTx, NETWORK } from "../config";
+import { explorerTx, IS_ARC, USDC_LABEL } from "../config";
 import { Ext } from "./bits";
 
 const TIP_LOCK = 3600;
@@ -69,7 +69,7 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
         <span className={`tiny ${len > MAX ? "bad" : "faint"}`}>{len}/{MAX}</span>
       </div>
       {!s.account ? (
-        <div className="notice">Connect a wallet to coach. {NETWORK === "arc" ? "You'll need Arc testnet USDC." : ""}</div>
+        <div className="notice">Connect a wallet to coach. {IS_ARC ? `You'll need ${USDC_LABEL}.` : ""}</div>
       ) : (
         <button className="btn primary block" disabled={!!busy || len === 0 || len > MAX || amt === 0n || tooSmall || insufficient} onClick={send}>
           {busy ?? (len === 0 ? "Write a tip" : len > MAX ? "Tip is too long" : tooSmall ? `Minimum tip is ${fmtUsdc(s.minTip!)} USDC` : insufficient ? "Not enough USDC" : `${needsApproval ? "Approve & stake" : "Stake"} ${amount} USDC on this tip`)}

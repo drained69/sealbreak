@@ -13,6 +13,17 @@ export const arcTestnet = (rpcUrl = "https://rpc.testnet.arc.network", explorer 
     testnet: true,
   });
 
+/** Arc mainnet (public since Sept 2026). Defaults can all be overridden; the deploy script re-checks them on-chain. */
+export const ARC_MAINNET_CHAIN_ID = 5042;
+export const arcMainnet = (rpcUrl = "https://rpc.mainnet.arc.io", explorer = "https://explorer.arc.io", id = ARC_MAINNET_CHAIN_ID) =>
+  defineChain({
+    id,
+    name: "Arc",
+    nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+    rpcUrls: { default: { http: [rpcUrl] } },
+    blockExplorers: { default: { name: "Arc Explorer", url: explorer } },
+  });
+
 export const localChain = (rpcUrl = "http://127.0.0.1:8545") =>
   defineChain({
     id: 31337,
