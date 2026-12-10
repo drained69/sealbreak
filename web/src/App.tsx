@@ -10,7 +10,8 @@ import { MyBets } from "./pages/MyBets";
 import { Receipt } from "./pages/Receipt";
 import { How } from "./pages/How";
 import { ARENA_ADDRESS, CHAIN, explorerAddress, NETWORK } from "./config";
-import { Ext, Logo } from "./components/bits";
+import { Ext } from "./components/bits";
+import { Logo } from "./components/Logo";
 
 export function App() {
   const route = useRoute();

@@ -5,7 +5,8 @@ import { refreshRound, useStore } from "../lib/store";
 import { fmtUsdc, short } from "../lib/format";
 import { blobUrl } from "../config";
 import { href } from "../lib/router";
-import { Avatar, DRAW_STYLE, Ext, Logo } from "../components/bits";
+import { Avatar, DRAW_STYLE, Ext } from "../components/bits";
+import { Logo } from "../components/Logo";
 import { gameLine } from "../components/RoundTile";
 
 /** Shareable proof of a call: what you backed, when it was sealed, and what it paid. Readable without a wallet. */
