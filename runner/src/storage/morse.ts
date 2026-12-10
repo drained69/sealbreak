@@ -10,7 +10,7 @@ import {
 } from "@arcadiasystems/morse-sdk";
 import type { BlobStore } from "./types.ts";
 import { assertWalrusNetworkAllowed, config } from "../config.ts";
-import { computeWalrusBlobId } from "../walrus-id.ts";
+import { computeWalrusBlobId } from "./walrus-id.ts";
 
 export interface MorseStoreOptions {
   suiPrivateKey: string;

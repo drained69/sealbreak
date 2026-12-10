@@ -2,10 +2,10 @@ import { createWalletClient, formatUnits, http, parseUnits } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { config } from "../config.ts";
 import { clients } from "../chain.ts";
-import { revealDue, sealAndOpenRound } from "../house.ts";
+import { revealDue, sealAndOpenRound } from "../house/index.ts";
 import { fighterKey, verifyRound } from "@sealbreak/shared";
 import { blobStore } from "../storage/index.ts";
-import { computeWalrusBlobId } from "../walrus-id.ts";
+import { computeWalrusBlobId } from "../storage/walrus-id.ts";
 import { main } from "./args.ts";
 
 /**

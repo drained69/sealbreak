@@ -1,5 +1,5 @@
 import { config } from "../config.ts";
-import { openRoundCount, revealDue, sealAndOpenRound } from "../house.ts";
+import { openRoundCount, revealDue, sealAndOpenRound } from "../house/index.ts";
 import { parseArgs } from "./args.ts";
 
 /**

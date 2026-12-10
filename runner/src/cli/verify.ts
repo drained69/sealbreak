@@ -3,7 +3,7 @@ import { config } from "../config.ts";
 import { chain } from "../chain.ts";
 import { verifyRound } from "@sealbreak/shared";
 import { main, parseArgs } from "./args.ts";
-import { computeWalrusBlobId } from "../walrus-id.ts";
+import { computeWalrusBlobId } from "../storage/walrus-id.ts";
 
 /**
  * Verify a round from public data only (Arc RPC + a Walrus aggregator). Needs no

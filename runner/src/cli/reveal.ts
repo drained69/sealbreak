@@ -1,4 +1,4 @@
-import { revealDue } from "../house.ts";
+import { revealDue } from "../house/index.ts";
 import { main } from "./args.ts";
 
 main(async () => {

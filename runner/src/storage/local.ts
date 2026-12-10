@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BlobStore } from "./types.ts";
-import { computeWalrusBlobId } from "../walrus-id.ts";
+import { computeWalrusBlobId } from "./walrus-id.ts";
 
 /**
  * Local stand-in for Walrus, for offline development. Blob IDs are real Walrus

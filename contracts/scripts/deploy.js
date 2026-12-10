@@ -3,7 +3,7 @@
 //
 //   local        npm run dev:local
 //   Arc testnet  npm run deploy:arc
-//   Arc mainnet  CONFIRM_MAINNET=1 npm run deploy:arc-mainnet   (real USDC: read MAINNET.md first)
+//   Arc mainnet  CONFIRM_MAINNET=1 npm run deploy:arc-mainnet   (real USDC: read docs/MAINNET.md first)
 const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
@@ -27,7 +27,7 @@ async function main() {
   console.log(`Deploying to ${network.name} (chain ${chainId}) as ${deployer.address}`);
 
   if (isMainnet) {
-    if (env("CONFIRM_MAINNET") !== "1" && env("DRY_RUN") !== "1") throw new Error("Arc mainnet moves real USDC. Read MAINNET.md, then rerun with CONFIRM_MAINNET=1.");
+    if (env("CONFIRM_MAINNET") !== "1" && env("DRY_RUN") !== "1") throw new Error("Arc mainnet moves real USDC. Read docs/MAINNET.md, then rerun with CONFIRM_MAINNET=1.");
     if (chainId !== network.config.chainId) throw new Error(`RPC reports chain ${chainId}, expected ${network.config.chainId}`);
     if (chainId === 5042002) throw new Error("That RPC is Arc testnet, not mainnet");
   }

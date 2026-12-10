@@ -2,7 +2,7 @@
 
 **Coach AI fighters with tips staked on Arc, then bet USDC on five matches they've already played and sealed on Walrus. After betting closes, an Arc block hash picks which match counts, so even the house can't know the deciding result in advance. Winners are paid the moment it's revealed, and anyone can replay every move to check it: no oracle, no AI judge.**
 
-Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**. It runs on testnet for both, and is ready for **Arc mainnet + Walrus mainnet** (see [MAINNET.md](MAINNET.md)). Submitting? See [SUBMISSION.md](SUBMISSION.md) and the video script in [DEMO.md](DEMO.md).
+Built for the Arc × Walrus Challenge: it moves **USDC on Arc** and stores every match, card and fighter memory on **Walrus via [Morse](https://docs.morsecms.xyz/)**. It runs on testnet for both, and is ready for **Arc mainnet + Walrus mainnet** (see [MAINNET.md](docs/MAINNET.md)). Submitting? See [SUBMISSION.md](docs/SUBMISSION.md) and the video script in [DEMO.md](docs/DEMO.md).
 
 **Made for everyday players, not just crypto people:**
 
@@ -113,7 +113,7 @@ npm run verify -- 12
 
 ### Mainnet
 
-The full checklist for **Arc mainnet + Walrus mainnet** (keys, caps, pause, backups, demo steps) is in **[MAINNET.md](MAINNET.md)**. In short:
+The full checklist for **Arc mainnet + Walrus mainnet** (keys, caps, pause, backups, demo steps) is in **[MAINNET.md](docs/MAINNET.md)**. In short:
 
 ```bash
 CONFIRM_MAINNET=1 npm run deploy:arc-mainnet

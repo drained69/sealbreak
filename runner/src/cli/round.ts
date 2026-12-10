@@ -1,4 +1,4 @@
-import { sealAndOpenRound } from "../house.ts";
+import { sealAndOpenRound } from "../house/index.ts";
 import { main, parseArgs } from "./args.ts";
 
 const HELP = `Play a bundle of AI matches, seal it on Walrus, and open a betting round on Arc.
