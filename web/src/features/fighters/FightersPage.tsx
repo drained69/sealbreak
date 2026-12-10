@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { computeRatings, ROSTER, type MatchRecord } from "@sealbreak/shared";
-import { useStore } from "../lib/store";
-import { href } from "../lib/router";
-import { Avatar } from "../components/bits";
-import { RoundTile } from "../components/RoundTile";
-import { FullJournal } from "../components/Journal";
-import { CoachPanel, TipList } from "../components/Coach";
+import { useStore } from "../../lib/store";
+import { href } from "../../app/router";
+import { Avatar } from "../../ui/primitives";
+import { RoundTile } from "../arena/RoundTile";
+import { FullJournal } from "./Journal";
+import { CoachPanel, TipList } from "./Coach";
 
 function useMatches(): MatchRecord[] {
   const s = useStore();

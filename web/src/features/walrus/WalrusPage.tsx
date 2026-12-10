@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useStore } from "../lib/store";
-import { useBlobProofs } from "../lib/walrus";
-import { href } from "../lib/router";
-import { IS_ARC, WALRUS_NETWORK } from "../config";
-import { WalrusBlobList, fmtBytes, proofSummary, type StoredBlob } from "../components/WalrusProof";
-import { roundBlobs } from "./RoundPage";
+import { useStore } from "../../lib/store";
+import { useBlobProofs } from "../../lib/walrus";
+import { href } from "../../app/router";
+import { IS_ARC, WALRUS_NETWORK } from "../../config";
+import { WalrusBlobList, fmtBytes, proofSummary, type StoredBlob } from "./WalrusProof";
+import { roundBlobs } from "./roundBlobs";
 
 /** Every blob Sealbreak has written to Walrus, with an in-browser check of all of them. */
 export function WalrusPage() {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Transcript } from "@sealbreak/shared";
-import { Avatar } from "../components/bits";
+import { Avatar } from "../../ui/primitives";
 import { Board } from "./Boards";
 
 /** Step-through replay of a revealed match: every fighter's board, move list and reasoning. */

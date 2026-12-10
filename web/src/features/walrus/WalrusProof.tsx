@@ -1,8 +1,8 @@
 import type { WalrusRefs } from "@sealbreak/shared";
-import { useBlobProofs, type BlobProof } from "../lib/walrus";
-import { blobUrl, IS_ARC, WALRUS_NETWORK, WALRUSCAN_URL } from "../config";
-import { short } from "../lib/format";
-import { Ext } from "./bits";
+import { useBlobProofs, type BlobProof } from "../../lib/walrus";
+import { blobUrl, IS_ARC, WALRUS_NETWORK, WALRUSCAN_URL } from "../../config";
+import { short } from "../../lib/format";
+import { Ext } from "../../ui/primitives";
 
 export interface StoredBlob {
   label: string;

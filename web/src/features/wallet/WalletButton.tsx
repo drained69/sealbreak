@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { connectWallet, createGuest, errorMessage, forgetGuest, guestPrivateKey, hasInjectedWallet, importGuest, isGuest, publicClient, usdc, write } from "../lib/chain";
-import { refreshAccount, setAccount, useStore } from "../lib/store";
-import { fmtUsdc, short } from "../lib/format";
-import { CHAIN, FAUCET_URL, IS_MAINNET, NETWORK } from "../config";
-import { Copy } from "./bits";
+import { connectWallet, createGuest, errorMessage, forgetGuest, guestPrivateKey, hasInjectedWallet, importGuest, isGuest, publicClient, usdc, write } from "../../lib/chain";
+import { refreshAccount, setAccount, useStore } from "../../lib/store";
+import { fmtUsdc, short } from "../../lib/format";
+import { CHAIN, FAUCET_URL, IS_MAINNET, NETWORK } from "../../config";
+import { Copy } from "../../ui/primitives";
 
 export function WalletButton() {
   const s = useStore();

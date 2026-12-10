@@ -1,7 +1,7 @@
-import { href } from "../lib/router";
-import { useStore } from "../lib/store";
+import { href } from "../../app/router";
+import { useStore } from "../../lib/store";
 
-export function How() {
+export function HowPage() {
   const s = useStore();
   // Numbers come from the newest round on Arc, so this page always matches what the house actually runs.
   const latest = [...s.rounds.values()].sort((a, b) => b.id - a.id)[0];

@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
-import { arena, publicClient } from "../lib/chain";
-import { refreshRound, useStore } from "../lib/store";
-import { fmtUsdc, short } from "../lib/format";
-import { blobUrl } from "../config";
-import { href } from "../lib/router";
-import { Avatar, DRAW_STYLE, Ext } from "../components/bits";
-import { Logo } from "../components/Logo";
-import { gameLine } from "../components/RoundTile";
+import { arena, publicClient } from "../../lib/chain";
+import { refreshRound, useStore } from "../../lib/store";
+import { fmtUsdc, short } from "../../lib/format";
+import { blobUrl } from "../../config";
+import { href } from "../../app/router";
+import { Avatar, DRAW_STYLE, Ext } from "../../ui/primitives";
+import { Logo } from "../../ui/Logo";
+import { gameLine } from "../arena/RoundTile";
 
 /** Shareable proof of a call: what you backed, when it was sealed, and what it paid. Readable without a wallet. */
-export function Receipt({ id, bettor }: { id: number; bettor: string }) {
+export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
   const s = useStore();
   const v = s.rounds.get(id);
   const [stakes, setStakes] = useState<bigint[]>();

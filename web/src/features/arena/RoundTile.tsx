@@ -1,7 +1,7 @@
-import { Avatar, Countdown, DRAW_STYLE, PhaseBadge } from "./bits";
-import { fmtUsdc, payoutMultiple } from "../lib/format";
-import { phaseOf, type RoundView } from "../lib/store";
-import { href } from "../lib/router";
+import { Avatar, Countdown, DRAW_STYLE, PhaseBadge } from "../../ui/primitives";
+import { fmtUsdc, payoutMultiple } from "../../lib/format";
+import { phaseOf, type RoundView } from "../../lib/store";
+import { href } from "../../app/router";
 import type { RoundCard } from "@sealbreak/shared";
 
 export const gameLine = (card: RoundCard) =>

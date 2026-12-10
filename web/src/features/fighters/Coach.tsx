@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { FighterEntry } from "@sealbreak/shared";
 import { fighterKey } from "@sealbreak/shared";
-import { arena, errorMessage, payAndCall, write } from "../lib/chain";
-import { refreshAccount, refreshTips, useStore, type TipView } from "../lib/store";
-import { fmtDuration, fmtUsdc, parseUsdc, short } from "../lib/format";
-import { href } from "../lib/router";
-import { explorerTx, IS_ARC, USDC_LABEL } from "../config";
-import { Ext } from "./bits";
+import { arena, errorMessage, payAndCall, write } from "../../lib/chain";
+import { refreshAccount, refreshTips, useStore, type TipView } from "../../lib/store";
+import { fmtDuration, fmtUsdc, parseUsdc, short } from "../../lib/format";
+import { href } from "../../app/router";
+import { explorerTx, IS_ARC, USDC_LABEL } from "../../config";
+import { Ext } from "../../ui/primitives";
 
 const TIP_LOCK = 3600;
 const MAX = 140;

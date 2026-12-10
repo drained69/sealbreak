@@ -1,14 +1,14 @@
-import { phaseOf, useStore, type RoundView } from "../lib/store";
-import { RoundTile } from "../components/RoundTile";
-import { fmtUsdc, timeAgo } from "../lib/format";
-import { href } from "../lib/router";
+import { phaseOf, useStore, type RoundView } from "../../lib/store";
+import { RoundTile } from "./RoundTile";
+import { fmtUsdc, timeAgo } from "../../lib/format";
+import { href } from "../../app/router";
 import { useState } from "react";
-import { connectWallet, createGuest, errorMessage, hasInjectedWallet } from "../lib/chain";
-import { NoWalletMenu } from "../components/WalletButton";
-import { setAccount } from "../lib/store";
-import { IS_MAINNET } from "../config";
+import { connectWallet, createGuest, errorMessage, hasInjectedWallet } from "../../lib/chain";
+import { NoWalletMenu } from "../wallet/WalletButton";
+import { setAccount } from "../../lib/store";
+import { IS_MAINNET } from "../../config";
 
-export function Home() {
+export function HomePage() {
   const s = useStore();
   const [walletHelp, setWalletHelp] = useState(false);
   const [connectErr, setConnectErr] = useState<string>();

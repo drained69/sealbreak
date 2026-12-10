@@ -1,17 +1,17 @@
 import { useEffect } from "react";
-import { useRoute, href, type Route } from "./lib/router";
-import { useStore } from "./lib/store";
-import { WalletButton } from "./components/WalletButton";
-import { Home } from "./pages/Home";
-import { RoundPage } from "./pages/RoundPage";
-import { WalrusPage } from "./pages/WalrusPage";
-import { FightersPage, FighterPage } from "./pages/Fighters";
-import { MyBets } from "./pages/MyBets";
-import { Receipt } from "./pages/Receipt";
-import { How } from "./pages/How";
-import { ARENA_ADDRESS, CHAIN, explorerAddress, NETWORK } from "./config";
-import { Ext } from "./components/bits";
-import { Logo } from "./components/Logo";
+import { useRoute, href, type Route } from "./router";
+import { useStore } from "../lib/store";
+import { WalletButton } from "../features/wallet/WalletButton";
+import { HomePage } from "../features/arena/HomePage";
+import { RoundPage } from "../features/round/RoundPage";
+import { WalrusPage } from "../features/walrus/WalrusPage";
+import { FightersPage, FighterPage } from "../features/fighters/FightersPage";
+import { MyBetsPage } from "../features/bets/MyBetsPage";
+import { ReceiptPage } from "../features/bets/ReceiptPage";
+import { HowPage } from "../features/how/HowPage";
+import { ARENA_ADDRESS, CHAIN, explorerAddress, NETWORK } from "../config";
+import { Ext } from "../ui/primitives";
+import { Logo } from "../ui/Logo";
 
 export function App() {
   const route = useRoute();
@@ -41,13 +41,13 @@ export function App() {
       </nav>
       {s.paused && <div className="pausebar">New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
       <main>
-        {route.name === "home" && <Home />}
+        {route.name === "home" && <HomePage />}
         {route.name === "round" && <RoundPage key={route.id} id={route.id} />}
         {route.name === "fighters" && <FightersPage />}
         {route.name === "fighter" && <FighterPage key={route.id} id={route.id} />}
-        {route.name === "bets" && <MyBets />}
-        {route.name === "receipt" && <Receipt key={`${route.id}/${route.bettor}`} id={route.id} bettor={route.bettor} />}
-        {route.name === "how" && <How />}
+        {route.name === "bets" && <MyBetsPage />}
+        {route.name === "receipt" && <ReceiptPage key={`${route.id}/${route.bettor}`} id={route.id} bettor={route.bettor} />}
+        {route.name === "how" && <HowPage />}
         {route.name === "walrus" && <WalrusPage />}
       </main>
       <div className="wrap">

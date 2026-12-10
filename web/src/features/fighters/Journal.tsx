@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { isJournal, type FighterEntry, type Journal } from "@sealbreak/shared";
-import { fetchBlob } from "../lib/blobs";
-import { blobUrl } from "../config";
-import { href } from "../lib/router";
-import { Avatar, Ext } from "./bits";
+import { fetchBlob } from "../../lib/blobs";
+import { blobUrl } from "../../config";
+import { href } from "../../app/router";
+import { Avatar, Ext } from "../../ui/primitives";
 
 export function useJournal(blobId?: string) {
   const [j, setJ] = useState<Journal | null>();

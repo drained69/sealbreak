@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { arena, errorMessage, publicClient, write } from "../lib/chain";
-import { explorerTx as explorerLink } from "../config";
-import { phaseOf, refreshAccount, useStore } from "../lib/store";
-import { fmtUsdc } from "../lib/format";
-import { href } from "../lib/router";
-import { PhaseBadge } from "../components/bits";
-import { gameLine } from "../components/RoundTile";
+import { arena, errorMessage, publicClient, write } from "../../lib/chain";
+import { explorerTx as explorerLink } from "../../config";
+import { phaseOf, refreshAccount, useStore } from "../../lib/store";
+import { fmtUsdc } from "../../lib/format";
+import { href } from "../../app/router";
+import { PhaseBadge } from "../../ui/primitives";
+import { gameLine } from "../arena/RoundTile";
 
 interface Position { id: number; stakes: bigint[]; coached: bigint[]; claimable: bigint; claimed: boolean }
 
-export function MyBets() {
+export function MyBetsPage() {
   const s = useStore();
   const [positions, setPositions] = useState<Position[] | null>(null);
   const [bump, setBump] = useState(0);
