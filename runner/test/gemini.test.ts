@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { playMatch, ROSTER } from "@sealbreak/shared";
-import { geminiBrain } from "../src/brains/gemini.ts";
+import { geminiBrain, resetGeminiState } from "../src/brains/gemini.ts";
 
 process.env.GEMINI_RETRY_BASE_MS = "1"; // no real backoff waits in tests
 const realFetch = globalThis.fetch;
@@ -64,9 +64,34 @@ test("an invalid Gemini key is reported once and not retried", async (t) => {
   process.env.GEMINI_API_KEY = "bad-key";
   const calls = mockGemini(() => ({ status: 400, json: { error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid.", details: [{ reason: "API_KEY_INVALID" }] } } }));
   const logs: string[] = [];
-  const tr = await play(geminiBrain({ model: "gemini-3.8-flash", seed: "s2", log: (m) => logs.push(m) }));
+  const brain = geminiBrain({ model: "gemini-3.8-flash", seed: "s2", log: (m) => logs.push(m) });
+  const tr = await play(brain);
+  await Promise.all([play(brain), play(brain)]); // concurrent matches must not repeat the warning
   assert.ok(tr.attempts[0]!.turns.every((x) => x.brain === "heuristic"));
   assert.equal(calls.length, 1, "a bad key should stop further calls");
+  assert.ok(tr);
   assert.equal(logs.length, 1);
   assert.match(logs[0]!, /turned off.*API_KEY_INVALID.*GEMINI_API_KEY/);
+});
+
+test("a used-up daily quota pauses Gemini without retries, then it switches back on", async (t) => {
+  const realNow = Date.now;
+  t.after(() => { globalThis.fetch = realFetch; Date.now = realNow; delete process.env.GEMINI_API_KEY; resetGeminiState(); });
+  resetGeminiState();
+  process.env.GEMINI_API_KEY = "test-key";
+  let quota = true;
+  const calls = mockGemini(() => (quota ? { status: 429, json: { error: { code: 429, status: "RESOURCE_EXHAUSTED", details: [{ retryDelay: "54728s" }] } } } : ok("50")));
+  const logs: string[] = [];
+  const brain = geminiBrain({ model: "gemini-3.8-flash", seed: "s3", log: (m) => logs.push(m) });
+  const tr = await play(brain);
+  await Promise.all([play(brain), play(brain)]);
+  assert.ok(tr.attempts[0]!.turns.every((x) => x.brain === "heuristic"));
+  assert.equal(calls.length, 1, "a daily quota should stop further calls, not retry");
+  assert.equal(logs.length, 1);
+  assert.match(logs[0]!, /paused.*quota used up until/);
+
+  quota = false;
+  Date.now = () => realNow() + 54_729_000; // the quota has reset
+  const after = await play(brain);
+  assert.ok(after.attempts[0]!.turns.every((x) => x.brain === "llm"));
 });
