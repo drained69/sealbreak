@@ -26,8 +26,27 @@ export interface NewRoundOptions {
  * open a betting round on Arc. After betting closes, an Arc block hash picks
  * which match counts, so even the house doesn't know the deciding result.
  */
+/**
+ * Cheap on-chain checks before anything is played or paid for on Walrus: the key must be a
+ * registered house and hold the bond plus gas. Otherwise every round would be stored and then
+ * rejected by createRound, spending WAL/SUI each time.
+ */
+async function assertCanOpenRound(cl: Clients) {
+  const me = cl.account.address;
+  if (!(await cl.publicClient.readContract({ ...cl.arena, functionName: "isHouse", args: [me] }))) {
+    throw new Error(`HOUSE_PRIVATE_KEY's address ${me} is not a registered house on ${cl.arena.address}. Use the registered house key, or have the owner register it: ACTION=house HOUSE_ADDRESS=${me} ALLOW=1 npm run arena:admin -- --network arcMainnet`);
+  }
+  const bond = parseUnits(config.round.bondUsdc, USDC_DECIMALS);
+  const balance = (await cl.publicClient.readContract({ ...cl.usdc, functionName: "balanceOf", args: [me] })) as bigint;
+  const gas = config.network === "local" ? 0n : parseUnits("0.05", USDC_DECIMALS); // Arc pays gas in USDC
+  if (balance < bond + gas) {
+    throw new Error(`house ${me} holds ${formatUnits(balance, USDC_DECIMALS)} USDC; it needs the ${config.round.bondUsdc} USDC bond plus ~0.05 for gas`);
+  }
+}
+
 export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?: Clients; store?: BlobStore }) {
   const cl = deps?.cl ?? clients();
+  await assertCanOpenRound(cl);
   const store = deps?.store ?? (await blobStore());
   const roster: FighterProfile[] = opts.fighterIds
     ? opts.fighterIds.map((id) => {

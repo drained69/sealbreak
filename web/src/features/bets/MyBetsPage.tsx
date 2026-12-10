@@ -79,6 +79,7 @@ export function MyBetsPage() {
                     <td><PhaseBadge phase={phaseOf(v.r)} /></td>
                     <td className="small">{p.stakes.map((x, i) => x > 0n ? <div key={i}><Priv>{fmtUsdc(x)}</Priv> on <b>{labels[i] ?? `#${i}`}</b>{(p.coached[i] ?? 0n) > 0n && <span className="muted"> (📣 {fmtUsdc(p.coached[i]!)} as coach)</span>}</div> : null)}</td>
                     <td className="small">{revealed ? (won ? <b style={{ color: "var(--good)" }}>Won · {labels[v.r.outcome]}</b>
+                      : v.r.outcome === 255 ? <span>Refunded · round voided</span>
                       : (v.pools[v.r.outcome] ?? 0n) === 0n ? <span>Refunded · nobody picked {labels[v.r.outcome]}</span>
                       : <span className="muted">Lost · {labels[v.r.outcome]} won</span>) : v.r.status === 3 ? "Refunded + bond" : "sealed"}</td>
                     <td>{p.claimable > 0n ? <a className="btn small primary" href={href(`round/${p.id}`)}>Claim {fmtUsdc(p.claimable)}</a> : (p.claimed || won) ? <a className="link small" href={href(`receipt/${p.id}/${s.account}`)}>receipt</a> : null}</td>

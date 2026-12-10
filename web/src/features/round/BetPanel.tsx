@@ -61,6 +61,8 @@ export function BetPanel({ v }: { v: RoundView }) {
           const pool = v.pools[i] ?? 0n;
           const mult = payoutMultiple(pool, total, v.r.feeBps);
           const won = v.r.status === 2 && v.r.outcome === i;
+          // Void, or nobody backed the winner: the contract refunds every stake in full.
+          const refunded = v.r.status === 2 && (v.r.outcome === 255 || (v.pools[v.r.outcome] ?? 0n) === 0n);
           const mine = stakes[i] ?? 0n;
           return (
             <button key={i} className={`outcome${sel === i ? " sel" : ""}${won ? " winner" : ""}`} disabled={!open} onClick={() => setSel(i)}>
@@ -74,7 +76,7 @@ export function BetPanel({ v }: { v: RoundView }) {
                 </div>
               </div>
               {v.r.status === 2
-                ? <div className="mult">{won && mult ? `${mult.toFixed(2)}×` : "-"}<small>{won ? (mult ? "paid out" : "nobody backed it") : "lost"}</small></div>
+                ? <div className="mult">{won && mult ? `${mult.toFixed(2)}×` : "-"}<small>{won ? (mult ? "paid out" : "nobody backed it") : refunded ? (pool > 0n ? "refunded" : "-") : "lost"}</small></div>
                 : <div className="mult">{mult ? `${mult.toFixed(2)}×` : "-"}<small>{mult ? "current payout" : "no bets yet"}</small></div>}
             </button>
           );

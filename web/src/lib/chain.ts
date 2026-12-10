@@ -3,7 +3,8 @@ import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 
 import { sealbreakAbi, usdcAbi } from "@sealbreak/shared";
 import { ARENA_ADDRESS, CHAIN, RPC_URL, USDC_ADDRESS } from "../config";
 
-export const publicClient = createPublicClient({ chain: CHAIN, transport: http(RPC_URL), batch: { multicall: false } });
+// Calls made in the same moment go out as one JSON-RPC batch: on a slow RPC, one round-trip instead of many.
+export const publicClient = createPublicClient({ chain: CHAIN, transport: http(RPC_URL, { batch: { batchSize: 50, wait: 10 } }), batch: { multicall: false } });
 export const arena = { address: ARENA_ADDRESS, abi: sealbreakAbi } as const;
 export const usdc = { address: USDC_ADDRESS, abi: usdcAbi } as const;
 

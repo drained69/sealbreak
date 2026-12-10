@@ -48,6 +48,7 @@ export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
   const card = v.card;
   const staked = stakes.reduce((a, b) => a + b, 0n);
   const revealed = v.r.status === 2;
+  const refunded = revealed && (v.r.outcome === 255 || (v.pools[v.r.outcome] ?? 0n) === 0n);
   const winner = revealed ? card.outcomes[v.r.outcome] : undefined;
   const wf = revealed ? card.fighters[v.r.outcome] ?? DRAW_STYLE : undefined;
   const profit = payout !== undefined ? payout - staked : undefined;
@@ -68,11 +69,13 @@ export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
               <Avatar f={card.fighters[i] ?? DRAW_STYLE} />
               <b style={{ flex: 1 }}>{card.outcomes[i]}{(coach?.stakes[i] ?? 0n) > 0n && <span className="tiny muted"> · 📣 coached</span>}</b>
               <span className="mono">{fmtUsdc(x)} USDC</span>
-              {revealed && <span>{i === v.r.outcome ? "✅" : "❌"}</span>}
+              {revealed && <span title={refunded ? "refunded in full" : undefined}>{refunded ? "↩️" : i === v.r.outcome ? "✅" : "❌"}</span>}
             </div>
           ))}
         </div>
-        {revealed ? (
+        {revealed && refunded ? (
+          <div className="notice">{v.r.outcome === 255 ? "This round was voided" : `Nobody backed ${winner}`}, so every stake was refunded in full and the house took no fee.</div>
+        ) : revealed ? (
           <div className="row between">
             <div><div className="muted tiny">WINNER</div><div className="row" style={{ marginTop: 4 }}>{wf && <Avatar f={wf} />}<b>{winner}</b></div></div>
             <div style={{ textAlign: "right" }}><div className="muted tiny">PAID</div><div className="big" style={{ color: profit && profit > 0n ? "var(--good)" : "var(--text)" }}>{payout !== undefined ? fmtUsdc(payout) : "…"}</div><div className="small muted">{profit !== undefined && profit > 0n ? `+${fmtUsdc(profit)} USDC profit` : "USDC"}</div></div>

@@ -69,7 +69,7 @@ export function HomePage() {
             </div>
             <div className="stats">
               <div className="stat"><b>{all.reduce((sum, v) => sum + v.r.numMatches, 0)}</b><span>matches sealed</span></div>
-              <div className="stat"><b>{fmtUsdc(wagered, 0)}</b><span>USDC wagered</span></div>
+              <div className="stat"><b>{fmtUsdc(wagered, wagered < 1_000_000_000n ? 2 : 0)}</b><span>USDC wagered</span></div>
               <div className="stat"><b>{live.length}</b><span>rounds open now</span></div>
               <div className="stat"><b>{all.length}</b><span>rounds so far</span></div>
             </div>

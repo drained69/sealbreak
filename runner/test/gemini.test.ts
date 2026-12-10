@@ -64,9 +64,12 @@ test("an invalid Gemini key is reported once and not retried", async (t) => {
   process.env.GEMINI_API_KEY = "bad-key";
   const calls = mockGemini(() => ({ status: 400, json: { error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid.", details: [{ reason: "API_KEY_INVALID" }] } } }));
   const logs: string[] = [];
-  const tr = await play(geminiBrain({ model: "gemini-3.8-flash", seed: "s2", log: (m) => logs.push(m) }));
+  const brain = geminiBrain({ model: "gemini-3.8-flash", seed: "s2", log: (m) => logs.push(m) });
+  const tr = await play(brain);
+  await Promise.all([play(brain), play(brain)]); // concurrent matches must not repeat the warning
   assert.ok(tr.attempts[0]!.turns.every((x) => x.brain === "heuristic"));
   assert.equal(calls.length, 1, "a bad key should stop further calls");
+  assert.ok(tr);
   assert.equal(logs.length, 1);
   assert.match(logs[0]!, /turned off.*API_KEY_INVALID.*GEMINI_API_KEY/);
 });
