@@ -7,6 +7,10 @@ const API = "https://generativelanguage.googleapis.com/v1beta/models";
 export const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
 export const geminiAvailable = () => Boolean(geminiKey());
 
+// A bad key fails every call the same way. After the first such failure, stop calling and say so once.
+let dead: string | undefined;
+const FATAL = /API_KEY_INVALID|API_KEY_.*|PERMISSION_DENIED|UNAUTHENTICATED|NOT_FOUND|SERVICE_DISABLED/;
+
 interface GenerateResponse {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
@@ -42,11 +46,12 @@ export async function geminiGenerate(opts: Parameters<typeof geminiOnce>[0]): Pr
 }
 
 class GeminiError extends Error {
-  constructor(message: string, readonly status?: number, readonly retryAfterMs?: number) { super(message); }
+  constructor(message: string, readonly status?: number, readonly retryAfterMs?: number, readonly fatal = false) { super(message); }
 }
 
 /** One generateContent call. Returns the text of the first candidate, or throws with a short reason. */
 async function geminiOnce(opts: { model: string; system: string; user: string; json?: boolean; maxTokens?: number }): Promise<string> {
+  if (dead) throw new GeminiError(dead);
   const key = geminiKey();
   if (!key) throw new Error("no GEMINI_API_KEY");
   const res = await fetch(`${API}/${encodeURIComponent(opts.model)}:generateContent`, {
@@ -78,7 +83,13 @@ async function geminiOnce(opts: { model: string; system: string; user: string; j
     // RetryInfo, e.g. {"@type": ".../google.rpc.RetryInfo", "retryDelay": "12s"}
     const delay = (body.error as { details?: { retryDelay?: string }[] } | undefined)?.details?.find((d) => d.retryDelay)?.retryDelay;
     const retryAfterMs = delay ? Math.ceil(parseFloat(delay) * 1000) : undefined;
-    throw new GeminiError(`API ${res.status}${body.error?.status ? ` ${body.error.status}` : ""}`, res.status, retryAfterMs);
+    const reason = (body.error as { details?: { reason?: string }[] } | undefined)?.details?.find((d) => d.reason)?.reason;
+    const msg = `API ${res.status} ${reason ?? body.error?.status ?? ""}`.trim();
+    if (FATAL.test(msg) || res.status === 401 || res.status === 403 || res.status === 404) {
+      dead = msg;
+      throw new GeminiError(msg, res.status, undefined, true);
+    }
+    throw new GeminiError(msg, res.status, retryAfterMs);
   }
   if (body.promptFeedback?.blockReason) throw new Error(`blocked (${body.promptFeedback.blockReason})`);
   const cand = body.candidates?.[0];
@@ -101,7 +112,13 @@ export function geminiBrain(opts: { model: string; seed: string; log?: (msg: str
       if (typeof out.move !== "string" || !out.move.trim()) throw new Error("no move in output");
       return { move: out.move.trim(), thought: String(out.thought ?? "").trim(), brain: "llm" };
     } catch (err) {
-      opts.log?.(`  ⚠ ${ctx.fighter.name}: Gemini unavailable (${err instanceof Error ? err.message : String(err)}); heuristic brain plays this turn`);
+      const why = err instanceof Error ? err.message : String(err);
+      if (err instanceof GeminiError && err.fatal) {
+        const hint = /API_KEY/.test(why) ? "check GEMINI_API_KEY in .env" : /NOT_FOUND|404/.test(why) ? `check GEMINI_MODEL (${opts.model})` : "check the key's access";
+        opts.log?.(`⚠ Gemini turned off for this run: ${why}; ${hint}. Gemini fighters use the built-in brain until the house restarts.`);
+      } else if (!(err instanceof GeminiError && why === dead)) {
+        opts.log?.(`  ⚠ ${ctx.fighter.name}: Gemini unavailable (${why}); heuristic brain plays this turn`);
+      }
       let rng = rngs.get(ctx.fighter.id);
       if (!rng) rngs.set(ctx.fighter.id, (rng = createRng(`${opts.seed}:${ctx.fighter.id}:fallback`)));
       const m = ctx.game.heuristicMove(ctx.publicInfo, ctx.turns, coachedStyle(ctx.coaching, ctx.fighter.style), rng);

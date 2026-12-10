@@ -58,3 +58,15 @@ test("gemini brain retries rate limits and then plays the real move", async (t) 
   assert.ok(turns.every((x) => x.brain === "llm"), "every turn should end up played by Gemini");
   assert.equal(calls.length, turns.length * 3);
 });
+
+test("an invalid Gemini key is reported once and not retried", async (t) => {
+  t.after(() => { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; });
+  process.env.GEMINI_API_KEY = "bad-key";
+  const calls = mockGemini(() => ({ status: 400, json: { error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid.", details: [{ reason: "API_KEY_INVALID" }] } } }));
+  const logs: string[] = [];
+  const tr = await play(geminiBrain({ model: "gemini-3.8-flash", seed: "s2", log: (m) => logs.push(m) }));
+  assert.ok(tr.attempts[0]!.turns.every((x) => x.brain === "heuristic"));
+  assert.equal(calls.length, 1, "a bad key should stop further calls");
+  assert.equal(logs.length, 1);
+  assert.match(logs[0]!, /turned off.*API_KEY_INVALID.*GEMINI_API_KEY/);
+});

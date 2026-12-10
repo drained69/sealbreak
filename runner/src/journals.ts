@@ -4,7 +4,7 @@ import path from "node:path";
 import { formatUnits } from "viem";
 import { getGame, ROSTER, USDC_DECIMALS, type Bundle, type Journal, type JournalEntry, type Transcript } from "@sealbreak/shared";
 import { config } from "./config.ts";
-import { claudeAvailable } from "./brains/claude.ts";
+import { anthropicClient, claudeAvailable } from "./brains/claude.ts";
 import { geminiAvailable, geminiGenerate } from "./brains/gemini.ts";
 import type { BlobStore } from "./storage/index.ts";
 
@@ -88,7 +88,7 @@ export async function writeJournals(bundle: Bundle, pick: number, roundId: numbe
   let anthropic: Anthropic | undefined;
   const writerFor = (model: string): Writer | null => {
     if (config.brain === "heuristic") return null;
-    const claude = (): Writer => ({ kind: "claude", client: (anthropic ??= new Anthropic()) });
+    const claude = (): Writer => ({ kind: "claude", client: (anthropic ??= anthropicClient()) });
     const prefersGemini = model.startsWith("gemini") || (model === "heuristic" && config.brain === "gemini");
     if (prefersGemini && geminiAvailable()) return { kind: "gemini" };
     if (claudeAvailable()) return claude();
