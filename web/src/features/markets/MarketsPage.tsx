@@ -80,7 +80,7 @@ export function MarketsPage() {
                     <th className="num">Pool (USDC)</th>
                     <th className="hide-sm">Split</th>
                     <th className="hide-sm">Favourite</th>
-                    <th className="num">Closes / settled</th>
+                    <th className="num hide-sm">Closes / settled</th>
                   </tr>
                 </thead>
                 <tbody>{rows.map((v) => <MarketRow key={v.id} v={v} />)}</tbody>
@@ -114,7 +114,7 @@ function MarketRow({ v }: { v: RoundView }) {
       <td className="num mono">{fmtUsdc(v.r.totalPool)}</td>
       <td className="hide-sm" style={{ minWidth: 140 }}><PoolShareBar stats={stats} numFighters={card?.fighters.length ?? stats.length} compact /></td>
       <td className="hide-sm">{winner ? <span>♛ {winner}</span> : fav ? <span>{fav.label} <span className="faint mono">{(fav.implied * 100).toFixed(0)}%</span></span> : <span className="faint">–</span>}</td>
-      <td className="num small">{phase === "betting" ? <Countdown to={Number(v.r.bettingEndsAt)} /> : new Date(Number(v.r.bettingEndsAt) * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</td>
+      <td className="num small hide-sm">{phase === "betting" ? <Countdown to={Number(v.r.bettingEndsAt)} /> : new Date(Number(v.r.bettingEndsAt) * 1000).toLocaleDateString([], { month: "short", day: "numeric" })}</td>
     </tr>
   );
 }

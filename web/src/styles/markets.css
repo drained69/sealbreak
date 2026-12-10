@@ -90,6 +90,10 @@
   .hide-sm { display: none; }
   .activity li { grid-template-columns: 10px 1fr auto; }
   .activity .what, .activity .when { display: none; }
+  .table.markets .avatars { display: none; }
+  .table.markets td:first-child { min-width: 150px; }
+  .toolbar .segmented { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .toolbar .segmented button { flex: none; }
 }
 
 /* Home: market pulse */

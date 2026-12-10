@@ -37,7 +37,7 @@ export function MatchesPanel({ v, card }: { v: RoundView; card: RoundCard }) {
         </div>
       )}
       {!revealed && (
-        <p className="small muted" style={{ margin: 0 }}>
+        <p className="small muted" style={{ margin: "4px 0 0" }}>
           {card.matches.length > 1
             ? v.r.picked
               ? `Arc picked match ${v.r.pick + 1}. Its result unlocks when the house publishes the key.`

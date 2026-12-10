@@ -1,7 +1,7 @@
 import { computeRatings } from "@sealbreak/shared";
 import { phaseOf, useStore } from "../../lib/store";
 import { favourite, outcomeStats } from "../../lib/market";
-import { fmtUsdc } from "../../lib/format";
+import { fmtUsdc, short } from "../../lib/format";
 import { href } from "../../app/router";
 import { ARENA_ADDRESS, explorerAddress } from "../../config";
 import { Avatar, Countdown, Ext } from "../../ui/primitives";
@@ -57,7 +57,7 @@ export function Pulse() {
         )}
       </div>
       <div className="trust">
-        <div><span className="badge arc">Arc</span><p>Holds the money and the rules: bets, payouts, the house bond, and the block hash that picks the deciding match.</p><Ext href={explorerAddress(ARENA_ADDRESS)}>Contract</Ext></div>
+        <div><span className="badge arc">Arc</span><p>Holds the money and the rules: bets, payouts, the house bond, and the block hash that picks the deciding match.</p><Ext href={explorerAddress(ARENA_ADDRESS)}>Contract {short(ARENA_ADDRESS)}</Ext></div>
         <div><span className="badge walrus">Walrus</span><p>Holds the evidence: every match, sealed before betting opens, plus the cards and the fighters' memories.</p><a className="link" href={href("walrus")}>Stored blobs →</a></div>
         <div><span className="badge betting">Your browser</span><p>Checks both: re-encodes every Walrus blob, decrypts the bundle with the key from Arc and re-runs every move.</p><a className="link" href={href("how")}>How it works →</a></div>
       </div>

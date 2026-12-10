@@ -39,7 +39,9 @@ function Market({ v }: { v: RoundView }) {
       .then((x) => setMine([...(x as readonly bigint[])])).catch(() => {});
   }, [s.account, v.id, v.r.totalPool]);
   const coached = stats.reduce((a, x) => a + x.coached, 0n);
-  const fee = (v.r.totalPool * BigInt(v.r.feeBps)) / 10_000n;
+  // Mirrors the contract: no fee when the result is void or nobody backed the winner (everyone is refunded).
+  const refunded = settled && (v.r.outcome === 255 || (stats[v.r.outcome]?.pool ?? 0n) === 0n);
+  const fee = refunded ? 0n : (v.r.totalPool * BigInt(v.r.feeBps)) / 10_000n;
   const now = Date.now() / 1000;
   const chartEnd = Math.min(Number(v.r.bettingEndsAt), Math.max(now, Number(v.r.createdAt) + 60));
 
@@ -69,7 +71,7 @@ function Market({ v }: { v: RoundView }) {
         <div className="kpi"><span>Favourite</span><b className="kpi-text">{fav ? fav.label : "–"}</b><small>{fav ? `${(fav.implied * 100).toFixed(0)}% implied · ${fav.multiple?.toFixed(2)}×` : "no bets yet"}</small></div>
         <div className="kpi"><span>{phase === "betting" ? "Closes in" : phase === "unsealing" ? "Reveal due in" : "Status"}</span>
           <b className="kpi-text">{phase === "betting" ? <Countdown to={Number(v.r.bettingEndsAt)} /> : phase === "unsealing" ? <Countdown to={Number(v.r.revealDeadline)} /> : settled ? "Settled" : phase === "cancelled" ? "Cancelled" : "Reveal missed"}</b>
-          <small>{settled && card ? `winner: ${card.outcomes[v.r.outcome] ?? "void"}` : when(Number(phase === "betting" ? v.r.bettingEndsAt : v.r.revealDeadline))}</small></div>
+          <small>{settled && card ? (refunded ? `${card.outcomes[v.r.outcome] ?? "Void"} won · all refunded` : `winner: ${card.outcomes[v.r.outcome]}`) : when(Number(phase === "betting" ? v.r.bettingEndsAt : v.r.revealDeadline))}</small></div>
       </div>
 
       <div className="layout">
@@ -114,7 +116,7 @@ function Market({ v }: { v: RoundView }) {
           <div className="panel stack">
             <h3>Terms</h3>
             <dl className="kv">
-              <dt>House fee</dt><dd>{(v.r.feeBps / 100).toFixed(1)}%{v.r.totalPool > 0n ? ` (${fmtUsdc(fee)} USDC)` : ""}</dd>
+              <dt>House fee</dt><dd>{(v.r.feeBps / 100).toFixed(1)}%{refunded ? " (not charged: refunded)" : v.r.totalPool > 0n ? ` (${fmtUsdc(fee)} USDC)` : ""}</dd>
               <dt>Winning coaches' share</dt><dd>{v.r.coachShareBps / 100}% of the fee</dd>
               <dt>Coaching stakes</dt><dd>{fmtUsdc(coached)} USDC</dd>
               <dt>House bond</dt><dd>{fmtUsdc(v.r.bond)} USDC</dd>
@@ -126,7 +128,7 @@ function Market({ v }: { v: RoundView }) {
             <ul className="fineprint">
               <li>If nobody backed the winner, or the result is void, every stake is refunded in full and no fee is taken.</li>
               <li>If the house misses the reveal deadline, anyone can cancel: bettors get their stakes back plus the house bond.</li>
-              <li>Odds keep moving until betting closes. The payout shown is what you'd get if betting closed right now.</li>
+              <li>{phase === "betting" ? "Odds keep moving until betting closes. The payout shown is what you'd get if betting closed right now." : "Betting is closed, so these odds are final."}</li>
             </ul>
           </div>
         </div>

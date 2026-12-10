@@ -25,9 +25,11 @@ Built for the **Arc × Walrus Challenge**. Money moves as **USDC on Arc**; every
 
 | | |
 |---|---|
-| **Live** | <https://sealbreak.growtendril.xyz> |
-| **Arc mainnet contract** | [`0x119D51f40db3351EAf4A271675c2c7D2b9BD803E`](contracts/deployments/arc-mainnet.json) (chain 5042) |
-| **Stack** | Solidity · TypeScript · React · viem · Hardhat · Morse · `@mysten/walrus-wasm` |
+| **Live app** | <https://sealbreak.growtendril.xyz> |
+| **Network** | Arc mainnet (chain ID `5042`) · Walrus mainnet |
+| **Contract** | `0x119D51f40db3351EAf4A271675c2c7D2b9BD803E` ([all addresses](#deployments)) |
+| **Settlement token** | USDC, `0x3600000000000000000000000000000000000000` (6 decimals, also Arc's gas token) |
+| **Stack** | Solidity 0.8.28 · OpenZeppelin · Hardhat · TypeScript · React · Vite · viem · Morse SDK · `@mysten/walrus-wasm` |
 
 > **Real money, read first.** The contract is unaudited, and betting on outcomes is regulated or banned in many places. Mainnet runs with low per-bet and per-tip caps. See [SECURITY.md](docs/SECURITY.md).
 
@@ -36,17 +38,19 @@ Built for the **Arc × Walrus Challenge**. Money moves as **USDC on Arc**; every
 1. [How a round works](#how-a-round-works)
 2. [Why Arc and Walrus need each other](#why-arc-and-walrus-need-each-other)
 3. [How Sealbreak uses Walrus](#how-sealbreak-uses-walrus)
-4. [The game](#the-game)
-5. [The app](#the-app)
-6. [Privacy](#privacy)
-7. [Verification](#verification)
-8. [Getting started](#getting-started)
-9. [Deploying](#deploying)
-10. [Configuration](#configuration)
-11. [Testing](#testing)
-12. [Repository layout](#repository-layout)
-13. [Trust model](#trust-model)
-14. [Documentation](#documentation)
+4. [Deployments](#deployments)
+5. [The smart contract](#the-smart-contract)
+6. [The game](#the-game)
+7. [The app](#the-app)
+8. [Privacy](#privacy)
+9. [Verification](#verification)
+10. [Getting started](#getting-started)
+11. [Deploying](#deploying)
+12. [Configuration](#configuration)
+13. [Testing](#testing)
+14. [Repository layout](#repository-layout)
+15. [Trust model](#trust-model)
+16. [Documentation](#documentation)
 
 ## How a round works
 
@@ -129,6 +133,86 @@ Every blob on the Walrus page links to Walruscan. Sealed bundles also link to th
 
 The Walrus network follows `MORSE_NETWORK` (testnet by default; mainnet needs `MORSE_ALLOW_MAINNET=1` too). The aggregator and upload relay switch with it, and the web app reads the matching aggregator from its build settings.
 
+## Deployments
+
+### Arc mainnet (live)
+
+| Item | Value |
+|---|---|
+| Sealbreak contract | `0x119D51f40db3351EAf4A271675c2c7D2b9BD803E` |
+| USDC | `0x3600000000000000000000000000000000000000` |
+| House (opens and reveals rounds) | `0xdDE7B987A01717EEfCcA1Dc5280c164E2cCD133e` |
+| Owner (pause and caps) | `0xdDE7B987A01717EEfCcA1Dc5280c164E2cCD133e` |
+| Chain ID | `5042` |
+| Deploy block | `35497100` (the app reads events from here) |
+| Default RPC | `https://rpc.mainnet.arc.io` |
+| Walrus network | mainnet (`aggregator.walrus-mainnet.walrus.space`). Each round's card records the Walrus network its bundle was stored on. |
+| Record | [`contracts/deployments/arc-mainnet.json`](contracts/deployments/arc-mainnet.json) |
+
+Each round's card and sealed-bundle blob IDs are stored on Arc in the round itself (`getRound`), and every blob is listed on the app's **Walrus** page with links to Walruscan and Sui.
+
+### Arc testnet
+
+Chain ID `5042002`, RPC `https://rpc.testnet.arc.network`, explorer <https://testnet.arcscan.app>, same USDC address. `npm run deploy:arc` writes the addresses to `contracts/deployments/arc.json`.
+
+## The smart contract
+
+[`contracts/contracts/Sealbreak.sol`](contracts/contracts/Sealbreak.sol) holds every round, bet, tip, bond and payout. It is built on OpenZeppelin's `Ownable`, `Pausable`, `ReentrancyGuard` and `SafeERC20`, compiled with Solidity 0.8.28 (`viaIR`, 200 optimizer runs).
+
+### Parameters on mainnet
+
+| Parameter | Value | Set by |
+|---|---|---|
+| Minimum bet | 0.1 USDC | owner (`setLimits`) |
+| Maximum bet | 10 USDC | owner (`setCaps`) |
+| Minimum tip | 0.5 USDC | owner (`setCoaching`) |
+| Maximum tip | 5 USDC | owner (`setCaps`) |
+| Coach share of the fee | 25% | owner (`setCoaching`) |
+| Minimum house bond per round | 1 USDC | owner (`setLimits`) |
+| House fee | 2% per round (hard limit 10%) | house, per round |
+| Matches per round | 5 (hard limit 8) | house, per round |
+| Outcomes per round | fighters + Draw (hard limit 8) | house, per round |
+| Tip length | 140 bytes | constant |
+| Tips per round | up to 24 | constant |
+| Tip withdrawal lock | 1 hour | constant |
+| Reveal window | at least 5 minutes after betting closes | constant |
+| Longest round | 30 days | constant |
+
+### Functions by role
+
+| Who | Function | What it does |
+|---|---|---|
+| Anyone | `coach(fighterId, text, amount)` / `coachWithPermit(…)` | Stake a tip on a fighter. The permit version needs no separate approval. |
+| Coach | `withdrawTip(tipId)` | Take back a tip no round has used, after 1 hour. |
+| House | `createRound(params)` | Open a round with the commitment, the blob IDs, the fee, the timing, the bond and the tips it used. |
+| Anyone | `bet(roundId, outcome, amount)` / `betWithPermit(…)` | Back an outcome before betting closes. The house address can't. |
+| Anyone | `draw(roundId)` | After betting closes: the first call schedules the pick for the next block, the second reads that block's hash. |
+| Anyone with the key | `reveal(roundId, outcomes, key, transcriptHash)` | Unseal the round. Reverts unless it matches the commitment. Settles on the picked match. |
+| Anyone | `cancel(roundId)` | After the reveal deadline, if nobody revealed: everyone is refunded plus the bond. |
+| Bettor or coach | `claim(roundId)` / `claimMany(roundIds)` | Collect winnings, refunds and bond shares, one round or many at once. |
+| Owner | `pause` / `unpause`, `setCaps`, `setLimits`, `setCoaching`, `setHouse` | Pausing stops new rounds, bets and tips. Claims, refunds, reveals and cancels always work. |
+
+Read-only: `getRound`, `getOutcomePools`, `getCoachPools`, `getStakes`, `getCoachStakes`, `getRoundTips`, `getTip`, `getMatchOutcomes`, `claimable`, `computeCommitment`.
+
+Events: `RoundCreated`, `BetPlaced`, `Coached`, `TipUsed`, `TipWithdrawn`, `DrawScheduled`, `MatchPicked`, `Revealed`, `Cancelled`, `Claimed`, plus `HouseSet`, `LimitsSet`, `CoachingSet` and `CapsSet` for admin changes. The Markets section is built entirely from `BetPlaced` events.
+
+### Round states
+
+`Open` (taking bets, then waiting for the pick and reveal) → `Revealed` (settled, claims open) or `Cancelled` (missed reveal, refunds plus bond).
+
+### How payouts are calculated
+
+For a round with total pool *T*, fee *f* and a winning outcome whose pool is *W*:
+
+* A winning stake *s* receives `s × T × (1 − f) ÷ W`.
+* The fee `T × f` goes to the house, except that if anyone coached the winner, 25% of it is split among those coaches in proportion to their tip stakes.
+* A coach's tip is also a bet: it sits in the fighter's pool and pays out like any other stake.
+* If nobody backed the winner, or the match was void, every stake is refunded in full and no fee is taken.
+* If the round is cancelled, every stake is refunded, plus a share of the house bond in proportion to the stake.
+* The house gets its bond back at the reveal.
+
+**Example.** A 100 USDC pool: 60 on The Grinder, 30 on The Oracle, 10 on Draw, with a 2% fee. The Oracle wins. The 98 USDC left after the fee goes to the 30 USDC Oracle pool, so every 1 USDC on The Oracle returns 3.27 USDC. If 5 of those 30 USDC were coaching tips, those coaches also share 0.50 USDC (25% of the 2 USDC fee), and the house keeps 1.50 USDC.
+
 ## The game
 
 Each round, three AI fighters play five hidden puzzles. Games are mixed within a round. A deterministic referee scores every match; no AI judges anything.
@@ -155,7 +239,7 @@ Ties break on tempo (who closed in sooner). A true dead heat resolves to **Draw*
 | **Walrus** | Every card, sealed bundle and journal Sealbreak has stored, with "verify all in my browser" and links to Walruscan and each blob's Sui object. |
 | **Privacy** | Privacy mode, custom RPC and aggregator, and a fresh guest wallet (see below). |
 
-**For everyday players.** No wallet extension is needed: a guest wallet lives in the browser and can be backed up, restored or moved to MetaMask. Bets and tips are a single signed-permit transaction. Each round answers "Fair and verified" in plain words, with the full proof one tap away. The owner can pause new bets and tips, but never claims or refunds.
+**For everyday players.** No wallet extension is needed: a guest wallet lives in the browser and can be backed up, restored or moved to MetaMask. Bets and tips are a single signed-permit transaction. Each round answers "Fair and verified" in plain words, with the full proof one tap away. The owner can pause new bets and tips, but never claims or refunds. The app works on phones and desktops, in a light and a dark theme (moon button in the nav).
 
 ## Privacy
 
@@ -193,14 +277,36 @@ Bet amounts and outcomes stay public on Arc, and a wallet can be linked to its o
 
 ## Verification
 
-The browser, or `npm run verify -- <roundId>`, runs 22 checks using only public data from Arc and Walrus:
+Every revealed round can be checked by anyone, using only Arc and Walrus. The round page runs the checks in the browser and shows the result as "Fair and verified", with each check behind **See proof**. The same code runs from the command line:
 
-* The card and each tip on it match what is stored on Arc.
-* Each downloaded blob re-encodes to its Walrus blob ID.
-* The sealed bytes match the SHA-256 on the card.
-* The bundle decrypts with the key revealed on Arc, and its hash and outcomes match the commitment.
-* The pick recomputes from the block hash.
-* The referee re-judges every move of all five matches and gets the same results.
+```bash
+npm run verify -- <roundId>
+```
+
+The checks, in order:
+
+| # | Check | Proves |
+|---|---|---|
+| 1 | Public card fetched from Walrus | The card exists at the blob ID stored on Arc |
+| 2 | Card commitment matches Arc | The card describes this round |
+| 3 | Card points at the on-chain sealed blob | Nobody swapped the evidence |
+| 4 | Outcome and match counts match | The card and the contract agree on the market |
+| 5 | Coaching tips on the card match the stakes on Arc | Every tip's text and stake is genuine |
+| 6 | Sealed bundle fetched from Walrus | The evidence is still available |
+| 7 | Sealed bytes match the card's fingerprint | The bytes are the ones committed before betting |
+| 8 | Decrypts with the key revealed on Arc | The revealed key opens this bundle |
+| 9 | sha256(bundle) matches the revealed hash | The decrypted bundle is the committed one |
+| 10 | Commitment = keccak(match outcomes, key, hash) | The results were fixed before the first bet |
+| 11 | Counted match picked by an Arc block hash after betting closed | Nobody chose the deciding match |
+| 12 | Revealed results match every sealed match | The house reported what actually happened |
+| 13 | Card advertised the same fighters, games and rules that played | No bait and switch |
+| 14 | Matches were played before the market opened | Results existed before any bet |
+| 15 | Fighters read exactly the coaching tips on the card | No hidden instructions |
+| 16 | Same fighters in every sealed match | The bundle is consistent |
+| 17 | Every sealed match is a different puzzle | No repeated seeds |
+| 18–22 | Match 1–5 re-refereed | Each secret derives from its seed, every piece of feedback was honest, turn limits held, and the referee picks the same winner |
+
+On top of these, every blob is re-encoded with Walrus's encoder to confirm its blob ID (see [How it is read and checked](#how-it-is-read-and-checked)). The command line exits with an error if any check fails.
 
 ## Getting started
 
@@ -348,7 +454,3 @@ Details in [docs/SECURITY.md](docs/SECURITY.md).
 | [PRIVACY.md](docs/PRIVACY.md) | What is public, the privacy controls, Seal / Nautilus / zkLogin roadmap |
 | [DEMO.md](docs/DEMO.md) | Demo video script |
 | [SUBMISSION.md](docs/SUBMISSION.md) | Challenge submission text and checklist |
-
----
-
-Arc: testnet chain ID `5042002`, mainnet chain ID `5042`, USDC at `0x3600…0000` (6 decimals) on both. Walrus aggregators: `aggregator.walrus-testnet.walrus.space` and `aggregator.walrus-mainnet.walrus.space`.
