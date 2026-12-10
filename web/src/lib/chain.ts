@@ -40,6 +40,12 @@ export function createGuest(): Address {
   if (!localStorage.getItem(GUEST_KEY)) localStorage.setItem(GUEST_KEY, generatePrivateKey());
   return guestAccount()!.address;
 }
+/** Replace the guest wallet with a brand-new key: a fresh address with no on-chain history. */
+export function createGuestFresh(): Address {
+  localStorage.setItem(GUEST_KEY, generatePrivateKey());
+  guestCache = undefined;
+  return guestAccount()!.address;
+}
 export const guestPrivateKey = () => localStorage.getItem(GUEST_KEY) ?? undefined;
 export function importGuest(key: string): Address {
   const k = (key.trim().startsWith("0x") ? key.trim() : `0x${key.trim()}`) as `0x${string}`;

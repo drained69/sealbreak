@@ -53,3 +53,8 @@ export function Copy({ text, label }: { text: string; label?: string }) {
     </button>
   );
 }
+
+/** A value that privacy mode hides on screen (balances, stakes, payouts, addresses). Hover to peek. */
+export function Priv({ children }: { children: ReactNode }) {
+  return <span className="priv">{children}</span>;
+}

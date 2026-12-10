@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { connectWallet, createGuest, errorMessage, forgetGuest, guestPrivateKey, hasInjectedWallet, importGuest, isGuest, publicClient, usdc, write } from "../../lib/chain";
 import { refreshAccount, setAccount, useStore } from "../../lib/store";
 import { fmtUsdc, short } from "../../lib/format";
+import { pseudonym } from "../../lib/pseudonym";
 import { CHAIN, FAUCET_URL, IS_MAINNET, NETWORK } from "../../config";
-import { Copy } from "../../ui/primitives";
+import { Copy, Priv } from "../../ui/primitives";
 
 export function WalletButton() {
   const s = useStore();
@@ -62,7 +63,7 @@ export function WalletButton() {
       )}
       <button className="netbadge" title={s.account} onClick={() => setMenu(!menu)} style={{ cursor: "pointer" }}>
         {guest && <span className="guesttag">guest</span>}
-        <b style={{ color: "var(--text)" }}>{s.balance === undefined ? "…" : fmtUsdc(s.balance)}</b> USDC · {short(s.account, 4)} ▾
+        <b style={{ color: "var(--text)" }}><Priv>{s.balance === undefined ? "…" : fmtUsdc(s.balance)}</Priv></b> USDC · <Priv>{short(s.account, 4)}</Priv> ▾
       </button>
       {menu && <WalletMenu guest={guest} low={low} onClose={() => setMenu(false)} />}
     </div>
@@ -80,7 +81,8 @@ function WalletMenu({ guest, low, onClose }: { guest: boolean; low: boolean; onC
         <b>{guest ? "Guest wallet" : "Your wallet"}</b>
         <button className="btn ghost small" onClick={onClose} aria-label="Close">✕</button>
       </div>
-      <div className="small">Address <code>{short(s.account!, 6)}</code> <Copy text={s.account!} /></div>
+      <div className="small">Address <code><Priv>{short(s.account!, 6)}</Priv></code> <Copy text={s.account!} /> <span className="tiny faint">· shown to others as {pseudonym(s.account!)}</span></div>
+      <a className="link tiny" href="#/privacy" onClick={onClose}>Privacy & connection settings →</a>
       {guest && (
         <>
           <p className="tiny muted" style={{ margin: 0 }}>

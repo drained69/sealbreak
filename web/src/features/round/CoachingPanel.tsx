@@ -1,8 +1,10 @@
 import type { RoundCard } from "@sealbreak/shared";
 import { type RoundView } from "../../lib/store";
-import { fmtUsdc, short } from "../../lib/format";
+import { fmtUsdc } from "../../lib/format";
 import { href } from "../../app/router";
 import { Avatar } from "../../ui/primitives";
+import { pseudonym } from "../../lib/pseudonym";
+import { Priv } from "../../ui/primitives";
 
 export function CoachingPanel({ v, card }: { v: RoundView; card: RoundCard }) {
   if (!card.coaching.length) {
@@ -29,7 +31,7 @@ export function CoachingPanel({ v, card }: { v: RoundView; card: RoundCard }) {
             <div className="row"><Avatar f={f} /> <b>{f.name}</b>{counted === i && <span className="crown">♛</span>}</div>
             <ul className="tips">
               {tips.map((c) => (
-                <li key={c.tipId}><span>“{c.text}”</span><span className="tiny faint">{fmtUsdc(BigInt(c.amount))} USDC · {short(c.coach)}</span></li>
+                <li key={c.tipId}><span>“{c.text}”</span><span className="tiny faint">{fmtUsdc(BigInt(c.amount))} USDC · <Priv>{pseudonym(c.coach)}</Priv></span></li>
               ))}
             </ul>
           </div>

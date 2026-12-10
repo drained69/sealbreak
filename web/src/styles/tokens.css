@@ -2,9 +2,9 @@
    warm paper background, ink pill buttons, hand-drawn display type, sky hero, soft window cards. */
 :root {
   /* GrowTendril core tokens */
-  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Shantell Sans", "Bradley Hand", cursive;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Shantell Sans Variable", "Shantell Sans", "Bradley Hand", cursive;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --bg: #f6f6f4;
   --bg2: #f3f3f1;

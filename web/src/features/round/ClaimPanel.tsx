@@ -4,6 +4,7 @@ import { arena, errorMessage, publicClient, write } from "../../lib/chain";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../../lib/store";
 import { fmtUsdc } from "../../lib/format";
 import { href } from "../../app/router";
+import { Priv } from "../../ui/primitives";
 
 export function ClaimPanel({ v }: { v: RoundView }) {
   const s = useStore();
@@ -50,7 +51,7 @@ export function ClaimPanel({ v }: { v: RoundView }) {
         <button className="btn primary block" disabled={busy} onClick={async () => {
           setBusy(true); setErr(undefined);
           try { await write(s.account as Address, { ...arena, functionName: "claim", args: [BigInt(v.id)] }); await refreshAccount(); setClaimed(true); } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
-        }}>{busy ? "Claiming…" : `Claim ${fmtUsdc(claimable)} USDC`}</button>
+        }}>{busy ? "Claiming…" : <>Claim <Priv>{fmtUsdc(claimable)}</Priv> USDC</>}</button>
       )}
       {err && <div className="notice err">{err}</div>}
     </div>

@@ -6,6 +6,7 @@ import { fmtUsdc } from "../../lib/format";
 import { href } from "../../app/router";
 import { PhaseBadge } from "../../ui/primitives";
 import { gameLine } from "../arena/RoundTile";
+import { Priv } from "../../ui/primitives";
 
 interface Position { id: number; stakes: bigint[]; coached: bigint[]; claimable: bigint; claimed: boolean }
 
@@ -54,7 +55,7 @@ export function MyBetsPage() {
   return (
     <div className="wrap">
       <div className="roundhead"><div><h1>My bets</h1><p className="muted" style={{ margin: "6px 0 0" }}>Every bet you placed, and every coaching tip the house used, read straight from the Arena contract.</p></div>
-        <div className="stats"><div className="stat"><b>{fmtUsdc(totalStaked)}</b><span>USDC staked</span></div><div className="stat"><b style={{ color: unclaimed ? "var(--good)" : undefined }}>{fmtUsdc(unclaimed)}</b><span>ready to claim</span></div></div>
+        <div className="stats"><div className="stat"><b><Priv>{fmtUsdc(totalStaked)}</Priv></b><span>USDC staked</span></div><div className="stat"><b style={{ color: unclaimed ? "var(--good)" : undefined }}><Priv>{fmtUsdc(unclaimed)}</Priv></b><span>ready to claim</span></div></div>
       </div>
       {ready.length > 0 && (
         <button className="btn primary block" style={{ marginBottom: 14 }} disabled={busy} onClick={claimAll}>
@@ -76,7 +77,7 @@ export function MyBetsPage() {
                   <tr key={p.id}>
                     <td><a className="link" href={href(`round/${p.id}`)}>#{p.id} {v.card ? gameLine(v.card) : ""}</a></td>
                     <td><PhaseBadge phase={phaseOf(v.r)} /></td>
-                    <td className="small">{p.stakes.map((x, i) => x > 0n ? <div key={i}>{fmtUsdc(x)} on <b>{labels[i] ?? `#${i}`}</b>{(p.coached[i] ?? 0n) > 0n && <span className="muted"> (📣 {fmtUsdc(p.coached[i]!)} as coach)</span>}</div> : null)}</td>
+                    <td className="small">{p.stakes.map((x, i) => x > 0n ? <div key={i}><Priv>{fmtUsdc(x)}</Priv> on <b>{labels[i] ?? `#${i}`}</b>{(p.coached[i] ?? 0n) > 0n && <span className="muted"> (📣 {fmtUsdc(p.coached[i]!)} as coach)</span>}</div> : null)}</td>
                     <td className="small">{revealed ? (won ? <b style={{ color: "var(--good)" }}>Won · {labels[v.r.outcome]}</b>
                       : (v.pools[v.r.outcome] ?? 0n) === 0n ? <span>Refunded · nobody picked {labels[v.r.outcome]}</span>
                       : <span className="muted">Lost · {labels[v.r.outcome]} won</span>) : v.r.status === 3 ? "Refunded + bond" : "sealed"}</td>

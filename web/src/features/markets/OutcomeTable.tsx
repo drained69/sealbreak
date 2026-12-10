@@ -2,7 +2,7 @@ import type { RoundCard } from "@sealbreak/shared";
 import { fmtUsdc } from "../../lib/format";
 import { seriesVar } from "../../lib/series";
 import type { OutcomeStats } from "../../lib/market";
-import { Avatar, DRAW_STYLE } from "../../ui/primitives";
+import { Avatar, DRAW_STYLE, Priv } from "../../ui/primitives";
 
 /** Every number per outcome. Doubles as the accessible table view of the charts. */
 export function OutcomeTable({ stats, card, settled, mine }: { stats: OutcomeStats[]; card?: RoundCard; settled: boolean; mine?: bigint[] }) {
@@ -38,7 +38,7 @@ export function OutcomeTable({ stats, card, settled, mine }: { stats: OutcomeSta
                 <td className="num mono">{s.pool > 0n ? `${(s.implied * 100).toFixed(0)}%` : "–"}</td>
                 <td className="num mono">{settled ? (s.won && s.multiple ? `${s.multiple.toFixed(2)}×` : "–") : s.multiple ? `${s.multiple.toFixed(2)}×` : "–"}</td>
                 <td className="num mono">{s.coached > 0n ? fmtUsdc(s.coached) : "–"}</td>
-                {mine && <td className="num mono">{(mine[s.index] ?? 0n) > 0n ? fmtUsdc(mine[s.index]!) : "–"}</td>}
+                {mine && <td className="num mono">{(mine[s.index] ?? 0n) > 0n ? <Priv>{fmtUsdc(mine[s.index]!)}</Priv> : "–"}</td>}
               </tr>
             );
           })}

@@ -5,6 +5,7 @@ import { fmtUsdc, parseUsdc, payoutMultiple } from "../../lib/format";
 import { explorerTx, IS_ARC, USDC_LABEL } from "../../config";
 import { Avatar, DRAW_STYLE, Ext } from "../../ui/primitives";
 import { href } from "../../app/router";
+import { Priv } from "../../ui/primitives";
 
 export function BetPanel({ v }: { v: RoundView }) {
   const s = useStore();
@@ -69,7 +70,7 @@ export function BetPanel({ v }: { v: RoundView }) {
                 <div className="meta">
                   {i < card.fighters.length ? "AI fighter" : "dead heat: identical scores"}
                   {" · "}{fmtUsdc(pool)} USDC backed
-                  {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}
+                  {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: <Priv>{fmtUsdc(mine)}</Priv></b>}
                 </div>
               </div>
               {v.r.status === 2

@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import type { Address } from "viem";
 import { arena, publicClient } from "../../lib/chain";
 import { refreshRound, useStore } from "../../lib/store";
-import { fmtUsdc, short } from "../../lib/format";
+import { fmtUsdc } from "../../lib/format";
 import { blobUrl } from "../../config";
 import { href } from "../../app/router";
 import { Avatar, DRAW_STYLE, Ext } from "../../ui/primitives";
 import { Logo } from "../../ui/Logo";
 import { gameLine } from "../arena/RoundTile";
+import { pseudonym } from "../../lib/pseudonym";
+import { Priv } from "../../ui/primitives";
 
 /** Shareable proof of a call: what you backed, when it was sealed, and what it paid. Readable without a wallet. */
 export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
@@ -60,7 +62,7 @@ export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
           <h2 style={{ fontSize: 24 }}>{card.fighters.map((f) => f.name).join(" vs ")}</h2>
         </div>
         <div className="panel tight">
-          <div className="muted tiny">CALLED BY {short(bettor)}</div>
+          <div className="muted tiny">CALLED BY <Priv>{pseudonym(bettor)}</Priv></div>
           {stakes.map((x, i) => x > 0n && (
             <div key={i} className="row" style={{ marginTop: 8 }}>
               <Avatar f={card.fighters[i] ?? DRAW_STYLE} />

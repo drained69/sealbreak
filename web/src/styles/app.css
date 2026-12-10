@@ -207,8 +207,7 @@ a:hover > .logo .logomark { transform: rotate(-8deg) scale(1.06); }
 
 .receipt { max-width: 520px; margin: 48px auto; border-radius: 26px; padding: 28px; background: radial-gradient(90% 60% at 50% 0, color-mix(in srgb, var(--leaf) 55%, transparent) 0, transparent 72%), var(--panel); box-shadow: var(--shadow-window); }
 .receipt .big { font-size: 44px; font-weight: 600; letter-spacing: -.03em; font-family: var(--mono); }
-.footer { margin: 72px 0 30px; color: var(--faint); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 20px; }
-.footer .logo { font-size: 16px; color: var(--muted); }
+
 .toast { position: fixed; bottom: 20px; right: 20px; z-index: 50; max-width: 380px; }
 
 @media (max-width: 1000px) {

@@ -3,10 +3,12 @@ import type { FighterEntry } from "@sealbreak/shared";
 import { fighterKey } from "@sealbreak/shared";
 import { arena, errorMessage, payAndCall, write } from "../../lib/chain";
 import { refreshAccount, refreshTips, useStore, type TipView } from "../../lib/store";
-import { fmtDuration, fmtUsdc, parseUsdc, short } from "../../lib/format";
+import { fmtDuration, fmtUsdc, parseUsdc } from "../../lib/format";
 import { href } from "../../app/router";
 import { explorerTx, IS_ARC, USDC_LABEL } from "../../config";
 import { Ext } from "../../ui/primitives";
+import { pseudonym } from "../../lib/pseudonym";
+import { Priv } from "../../ui/primitives";
 
 const TIP_LOCK = 3600;
 const MAX = 140;
@@ -94,7 +96,7 @@ export function TipList({ tips, showRound }: { tips: TipView[]; showRound?: bool
             <li key={t.id}>
               <span>“{t.text}”</span>
               <span className="tiny faint">
-                {fmtUsdc(t.amount)} USDC · {mine ? "you" : short(t.coach)}
+                {fmtUsdc(t.amount)} USDC · {mine ? "you" : <Priv>{pseudonym(t.coach)}</Priv>}
                 {t.roundId > 0 && <> · <a className="link" href={href(`round/${t.roundId}`)}>round #{t.roundId}</a>{won !== undefined && (won ? " ✅" : " ❌")}</>}
                 {t.roundId === -1 && " · withdrawn"}
                 {mine && t.roundId === 0 && (unlock > 0
