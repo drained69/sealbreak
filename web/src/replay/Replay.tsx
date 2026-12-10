@@ -41,10 +41,10 @@ export function Replay({ t }: { t: Transcript }) {
                 <span className="row"><Avatar f={f} /> <b>{f.name}</b></span>
                 {done && <span className="badge" style={{ color: winnerId === f.id ? "var(--seal)" : "var(--muted)", borderColor: "var(--line2)" }}>{winnerId === f.id ? "♛ winner" : `#${ranking.get(f.id)}`}</span>}
               </div>
-              <div className="tiny faint" style={{ margin: "4px 0 6px" }}>{f.model === "heuristic" ? "built-in brain" : f.model}{score?.solved ? ` · solved in ${score.turnsUsed}` : ""}</div>
+              <div className="tiny faint" style={{ margin: "4px 0 6px" }}>{score?.solved ? `solved in ${score.turnsUsed}` : "AI fighter"}</div>
               <Board gameId={t.game.id} pub={t.publicInfo} secret={t.secret} turns={shown} />
               <div className="thought">
-                {cur ? <>“{cur.thought}”{cur.brain === "heuristic" && f.model !== "heuristic" && <span className="faint"> (fallback brain)</span>}</> : <span className="faint">…thinking</span>}
+                {cur ? <>“{cur.thought}”</> : <span className="faint">…thinking</span>}
               </div>
               <div className="movelist">
                 {a.turns.map((turn, i) => (

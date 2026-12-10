@@ -57,8 +57,11 @@ export interface FighterEntry {
   name: string;
   emoji: string;
   color: string;
-  /** Model id that drove this fighter (e.g. "claude-opus-5-5"), or "heuristic". */
-  model: string;
+  /**
+   * Model that drove this fighter, or "heuristic". Recorded only inside the sealed bundle (for the
+   * house's own records); public cards omit it so bettors can't handicap a round by model.
+   */
+  model?: string;
   /** Walrus blob of the journal this fighter had read before the match (its memory). */
   journalBlobId?: string;
 }

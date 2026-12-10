@@ -118,7 +118,7 @@ function BetPanel({ v }: { v: RoundView }) {
       </div>
       <div className="grid" style={{ gap: 8 }}>
         {card.outcomes.map((label, i) => {
-          const f = card.fighters[i] ?? { ...DRAW_STYLE, name: label, model: "" };
+          const f = card.fighters[i] ?? { ...DRAW_STYLE, name: label };
           const pool = v.pools[i] ?? 0n;
           const mult = payoutMultiple(pool, total, v.r.feeBps);
           const won = v.r.status === 2 && v.r.outcome === i;
@@ -129,7 +129,7 @@ function BetPanel({ v }: { v: RoundView }) {
               <div>
                 <div style={{ fontWeight: 700 }}>{label} {won && <span className="crown">♛ winner</span>}</div>
                 <div className="meta">
-                  {i < card.fighters.length ? (card.fighters[i]!.model === "heuristic" ? "built-in brain" : card.fighters[i]!.model) : "dead heat: identical scores"}
+                  {i < card.fighters.length ? "AI fighter" : "dead heat: identical scores"}
                   {" · "}{fmtUsdc(pool)} USDC backed
                   {coachTotal(card, i) > 0n && <> · 📣 {fmtUsdc(coachTotal(card, i))} from coaches</>}
                   {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}

@@ -51,7 +51,7 @@ export function CoachPanel({ f }: { f: Pick<FighterEntry, "id" | "name" | "emoji
       <p className="small muted" style={{ margin: 0 }}>
         Write one strategy tip and back it with USDC. The house feeds the highest-staked tips to {f.name} before its next round. Your stake becomes a bet on {f.name} in that
         round, and if it wins you also share part of the house fee with the other winning coaches. Tips for its rivals are bets against you, so sabotage costs money.
-        The built-in brains only pick up the style you push for (careful, bold, balanced or wild); Claude reads every word.
+        Fighters read every word of your tip before they play.
       </p>
       <textarea
         className="tipbox" rows={2} maxLength={MAX * 2} placeholder={`e.g. "Split the possibilities in half every move, don't gamble until turn 4."`}

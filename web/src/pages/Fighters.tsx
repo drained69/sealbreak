@@ -81,7 +81,7 @@ export function FighterPage({ id }: { id: string }) {
       </div>
       <div className="layout">
         <div className="stack">
-      {profile && <div className="panel"><h3>Persona</h3><p className="muted" style={{ marginBottom: 0 }}>{profile.persona}</p><p className="tiny faint" style={{ marginBottom: 0 }}>Fallback brain when the model is unavailable: <b>{profile.style}</b>.</p></div>}
+      {profile && <div className="panel"><h3>Persona</h3><p className="muted" style={{ marginBottom: 0 }}>{profile.persona}</p><p className="tiny faint" style={{ marginBottom: 0 }}>Play style: <b>{profile.style}</b>.</p></div>}
       <div className="section" style={{ marginTop: 8 }}><h2>Memory</h2></div>
       <FullJournal blobId={rounds.map((v) => v.card?.fighters.find((x) => x.id === id)?.journalBlobId).find(Boolean)} />
         </div>

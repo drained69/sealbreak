@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { decodeEventLog, formatUnits, parseUnits, type Hex } from "viem";
 import {
   ROSTER, getGame, GAMES, playMatch, heuristicBrain, seal, sha256Hex, computeCommitment, outcomeLabels, fighterKey,
@@ -16,10 +16,11 @@ const log = (msg: string) => console.log(`[${new Date().toISOString().slice(11, 
 const now = () => Math.floor(Date.now() / 1000);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Unbiased Fisher-Yates shuffle using the OS CSPRNG. */
 function shuffle<T>(a: T[]): T[] {
   const out = [...a];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = randomBytes(1)[0]! % (i + 1);
+    const j = randomInt(i + 1);
     [out[i], out[j]] = [out[j]!, out[i]!];
   }
   return out;
@@ -37,18 +38,20 @@ export interface NewRoundOptions {
 type Provider = "claude" | "gemini" | "heuristic";
 
 /**
- * Which model plays each fighter this round. "mixed" (and "auto" with both keys) alternates
- * Claude and Gemini down the roster, starting from a random side, so rounds are Claude vs Gemini.
- * The choice is fixed for the whole round, so each fighter keeps one brain across its matches.
+ * Which model plays each fighter this round. "mixed" (and "auto" with both keys) splits the line-up
+ * between Claude and Gemini as evenly as possible and then shuffles who gets which, so neither a
+ * fighter's identity nor its position in the line-up says which model is playing it. The choice is
+ * fixed for the whole round, so each fighter keeps one brain across its matches. The public card
+ * never names the model.
  */
 function assignProviders(mode: BrainMode, n: number): Provider[] {
   const claude = claudeAvailable(), gemini = geminiAvailable();
   const resolved: BrainMode = mode !== "auto" ? mode
     : claude && gemini ? "mixed" : claude ? "claude" : gemini ? "gemini" : "heuristic";
   if (resolved === "mixed") {
-    const first: Provider = randomBytes(1)[0]! & 1 ? "claude" : "gemini";
+    const first: Provider = randomInt(2) ? "claude" : "gemini";
     const second: Provider = first === "claude" ? "gemini" : "claude";
-    return Array.from({ length: n }, (_, i) => (i % 2 === 0 ? first : second));
+    return shuffle(Array.from({ length: n }, (_, i) => (i % 2 === 0 ? first : second)));
   }
   return Array.from({ length: n }, () => resolved as Provider);
 }
@@ -202,7 +205,8 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
     v: 2,
     kind: "sealbreak/card",
     title: roster.map((f) => f.name).join(" vs "),
-    fighters: bundle.fighters,
+    // The card never names the model behind a fighter: that would let bettors handicap by model.
+    fighters: bundle.fighters.map(({ model: _model, ...f }) => f),
     outcomes: outcomeLabels(bundle.fighters),
     matches: matches.map((m) => {
       const g = getGame(m.game.id);

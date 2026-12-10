@@ -102,7 +102,7 @@ export async function writeJournals(bundle: Bundle, pick: number, roundId: numbe
     const tips = bundle.coaching
       .filter((c) => c.fighterId === f.id)
       .map((c) => ({ coach: c.coach, amount: formatUnits(BigInt(c.amount), USDC_DECIMALS), text: c.text }));
-    const writer = writerFor(f.model);
+    const writer = writerFor(f.model ?? "heuristic");
     const llm = writer ? await llmLesson(writer, t, f.id, place, tips.map((x) => x.text)) : null;
     const entry: JournalEntry = {
       roundId,
