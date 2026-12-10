@@ -405,7 +405,7 @@ This runs:
 
 * **28 contract tests:** escrow, payouts, fees, voids, no-winner refunds, bond slashing, the block-hash pick and its no-re-roll expiry, coaching, tips becoming bets, the coach fee share, access control, pausing (blocks money in, never money out), caps, one-transaction permit bets (including a front-run permit), claim-all, and randomised solvency runs that must never pay out more than the contract holds.
 * **14 shared tests:** the games, 120 simulated matches that must verify, tamper detection, Solidity/TypeScript commitment and pick vectors, coached styles and bundle verification.
-* **7 runner tests:** the Claude and Gemini fighters against mocked APIs (structured moves, tips as quoted advice, rate-limit retries, fallbacks on errors and refusals) and the Morse storage adapter.
+* **8 runner tests:** the Claude and Gemini fighters against mocked APIs (structured moves, tips as quoted advice, rate-limit retries, daily-quota pauses, fallbacks on errors and refusals) and the Morse storage adapter.
 * **Typechecks** for every package.
 
 `npm -w runner run smoke` runs a full local round end to end: coach, open, bet, verify the sealed card, pick, reveal, verify all 22 checks, claim, and confirm every stored blob re-encodes to its Walrus blob ID.
