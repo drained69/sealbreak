@@ -2,6 +2,7 @@ import { Avatar, Countdown, DRAW_STYLE, PhaseBadge } from "../../ui/primitives";
 import { fmtUsdc, payoutMultiple } from "../../lib/format";
 import { phaseOf, type RoundView } from "../../lib/store";
 import { href } from "../../app/router";
+import { seriesVar } from "../../lib/series";
 import type { RoundCard } from "@sealbreak/shared";
 
 export const gameLine = (card: RoundCard) =>
@@ -36,7 +37,7 @@ export function RoundTile({ v }: { v: RoundView }) {
                     <span className="name">{label}{won && <span className="crown">♛</span>}</span>
                     <span className="odds">{revealed ? (won ? "won" : "-") : mult ? `${mult.toFixed(2)}×` : "-"}</span>
                   </div>
-                  <div className="bar" style={{ marginTop: 5 }}><i style={{ width: `${share}%`, background: f.color }} /></div>
+                  <div className="bar" style={{ marginTop: 5 }}><i style={{ width: `${share}%`, background: seriesVar(i, card.fighters.length) }} /></div>
                 </div>
               </div>
             );

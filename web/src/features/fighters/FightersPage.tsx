@@ -7,7 +7,7 @@ import { RoundTile } from "../arena/RoundTile";
 import { FullJournal } from "./Journal";
 import { CoachPanel, TipList } from "./Coach";
 
-function useMatches(): MatchRecord[] {
+export function useMatches(): MatchRecord[] {
   const s = useStore();
   return useMemo(
     // Every sealed match is a real game between these fighters, counted or not, so all of them feed the ratings.

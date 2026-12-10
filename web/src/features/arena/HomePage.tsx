@@ -1,5 +1,6 @@
 import { phaseOf, useStore, type RoundView } from "../../lib/store";
 import { RoundTile } from "./RoundTile";
+import { Pulse } from "./Pulse";
 import { fmtUsdc, timeAgo } from "../../lib/format";
 import { href } from "../../app/router";
 import { useState } from "react";
@@ -93,6 +94,8 @@ export function HomePage() {
 
       <div id="open" />
       <Section eyebrow="Live" title="Open for betting" items={live} empty={openEmpty} />
+      <div className="section"><div><span className="eyebrow">At a glance</span><h2 style={{ marginTop: 6 }}>Market pulse</h2></div></div>
+      <Pulse />
       {unsealing.length > 0 && <Section eyebrow="Waiting on Arc" title="Betting closed, unsealing" items={unsealing} />}
       <Section eyebrow="Settled" title="Recently unsealed" items={done} empty={s.loaded ? "No rounds have been unsealed yet." : undefined} more={done.length ? <a className="link small" href={href("fighters")}>fighter standings →</a> : undefined} />
     </div>
