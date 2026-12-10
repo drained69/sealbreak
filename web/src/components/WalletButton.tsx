@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { connectWallet, createGuest, errorMessage, forgetGuest, guestPrivateKey, hasInjectedWallet, importGuest, isGuest, publicClient, usdc, write } from "../lib/chain";
 import { refreshAccount, setAccount, useStore } from "../lib/store";
 import { fmtUsdc, short } from "../lib/format";
-import { FAUCET_URL, IS_MAINNET, NETWORK } from "../config";
+import { CHAIN, FAUCET_URL, IS_MAINNET, NETWORK } from "../config";
 import { Copy } from "./bits";
 
 export function WalletButton() {
@@ -22,34 +22,23 @@ export function WalletButton() {
   }, [guest, s.balance, s.account]);
 
   if (!s.account) {
-    const injected = hasInjectedWallet();
+    const connect = async () => {
+      setErr(undefined);
+      if (!hasInjectedWallet()) { setMenu(true); return; }
+      setBusy(true);
+      try { setAccount(await connectWallet()); } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
+    };
     return (
-      <div className="row">
+      <div className="row" style={{ position: "relative" }}>
         {err && <span className="tiny" style={{ color: "var(--bad)" }}>{err}</span>}
-        <button
-          className={`btn ${injected ? "ghost" : "primary"}`}
-          title="A wallet kept in this browser. No extension needed."
-          onClick={() => { setErr(undefined); setAccount(createGuest()); setMenu(true); }}
-        >
-          {guestPrivateKey() ? "Use guest wallet" : "Play without a wallet"}
+        <button className="btn ghost" title="A wallet kept in this browser. No extension needed." onClick={() => { setErr(undefined); setAccount(createGuest()); setMenu(true); }}>
+          {guestPrivateKey() ? "Guest wallet" : "Guest"}
         </button>
-        {injected && (
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={async () => {
-              setErr(undefined);
-              setBusy(true);
-              try { setAccount(await connectWallet()); } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
-            }}
-          >
-            {busy ? "Connecting…" : "Connect wallet"}
-          </button>
-        )}
+        <button className="btn primary" disabled={busy} onClick={connect}>{busy ? "Connecting…" : "Connect wallet"}</button>
+        {menu && <NoWalletMenu onClose={() => setMenu(false)} onGuest={() => { setMenu(false); setAccount(createGuest()); setMenu(true); }} />}
       </div>
     );
   }
-
 
   // Local dev chain only: guests also need ETH for gas (on Arc, gas is paid in USDC).
   const faucet = async () => {
@@ -148,6 +137,40 @@ function WalletMenu({ guest, low, onClose }: { guest: boolean; low: boolean; onC
           {err && <div className="bad">{err}</div>}
         </details>
       )}
+    </div>
+  );
+}
+
+/** Shown when "Connect wallet" is tapped but this browser has no wallet: open the site inside a wallet app, or install one. */
+export function NoWalletMenu({ onClose, onGuest, inline }: { onClose: () => void; onGuest: () => void; inline?: boolean }) {
+  const here = window.location.href;
+  const bare = here.replace(/^https?:\/\//, "");
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const apps = [
+    { name: "MetaMask", open: `https://metamask.app.link/dapp/${bare}`, get: "https://metamask.io/download/" },
+    { name: "Coinbase Wallet", open: `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(here)}`, get: "https://www.coinbase.com/wallet/downloads" },
+    { name: "Rabby", open: undefined, get: "https://rabby.io/" },
+  ];
+  return (
+    <div className={`walletmenu panel stack${inline ? " inline" : ""}`}>
+      <div className="row between">
+        <b>Connect a wallet</b>
+        <button className="btn ghost small" onClick={onClose} aria-label="Close">✕</button>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        {mobile
+          ? "No wallet in this browser. Open Sealbreak inside your wallet app's browser and tap Connect wallet there:"
+          : "No wallet extension found in this browser. Install one, then reload this page:"}
+      </p>
+      <div className="stack" style={{ gap: 6 }}>
+        {apps.filter((a) => !mobile || a.open).map((a) => (
+          <a key={a.name} className="btn small block" href={mobile ? a.open : a.get} target={mobile ? undefined : "_blank"} rel="noreferrer">
+            {mobile ? `Open in ${a.name}` : `Get ${a.name} ↗`}
+          </a>
+        ))}
+      </div>
+      <p className="tiny faint" style={{ margin: 0 }}>The wallet will be asked to add the {CHAIN.name} network. Bets and fees are paid in USDC.</p>
+      <button className="btn small ghost" onClick={onGuest}>Or use a guest wallet in this browser</button>
     </div>
   );
 }

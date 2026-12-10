@@ -5,7 +5,7 @@ import { refreshRound, useStore } from "../lib/store";
 import { fmtUsdc, short } from "../lib/format";
 import { blobUrl } from "../config";
 import { href } from "../lib/router";
-import { Avatar, DRAW_STYLE, Ext } from "../components/bits";
+import { Avatar, DRAW_STYLE, Ext, Logo } from "../components/bits";
 import { gameLine } from "../components/RoundTile";
 
 /** Shareable proof of a call: what you backed, when it was sealed, and what it paid. Readable without a wallet. */
@@ -53,7 +53,7 @@ export function Receipt({ id, bettor }: { id: number; bettor: string }) {
   return (
     <div className="wrap">
       <div className="receipt stack">
-        <div className="row between"><span className="logo"><span className="mark">🔒</span> Sealbreak</span><span className="muted small">Round #{id}</span></div>
+        <div className="row between"><Logo /><span className="muted small">Round #{id}</span></div>
         <div>
           <div className="muted small">{gameLine(card)}</div>
           <h2 style={{ fontSize: 24 }}>{card.fighters.map((f) => f.name).join(" vs ")}</h2>

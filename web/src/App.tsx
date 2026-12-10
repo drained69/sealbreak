@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { useRoute, href, type Route } from "./lib/router";
 import { useStore } from "./lib/store";
 import { WalletButton } from "./components/WalletButton";
-import { setPractice, usePractice } from "./lib/practice";
-import { fmtUsdc } from "./lib/format";
 import { Home } from "./pages/Home";
 import { RoundPage } from "./pages/RoundPage";
 import { WalrusPage } from "./pages/WalrusPage";
@@ -12,12 +10,11 @@ import { MyBets } from "./pages/MyBets";
 import { Receipt } from "./pages/Receipt";
 import { How } from "./pages/How";
 import { ARENA_ADDRESS, CHAIN, explorerAddress, NETWORK } from "./config";
-import { Ext } from "./components/bits";
+import { Ext, Logo } from "./components/bits";
 
 export function App() {
   const route = useRoute();
   const s = useStore();
-  const practice = usePractice();
   useEffect(() => { window.scrollTo(0, 0); }, [route.name, (route as { id?: unknown }).id]);
   const active = (n: Route["name"][]) => (n.includes(route.name) ? "active" : "");
 
@@ -29,7 +26,7 @@ export function App() {
     <>
       <nav className="nav">
         <div className="wrap">
-          <a className="logo" href={href("")}><span className="mark">🔒</span>Sealbreak</a>
+          <a href={href("")} aria-label="Sealbreak home"><Logo by /></a>
           <div className="navlinks">
             <a className={active(["home", "round"])} href={href("")}>Arena</a>
             <a className={active(["fighters", "fighter"])} href={href("fighters")}>Fighters</a>
@@ -37,39 +34,27 @@ export function App() {
             <a className={active(["walrus"])} href={href("walrus")}>Walrus</a>
             <a className={active(["how"])} href={href("how")}>How it works</a>
           </div>
-          <span className="netbadge"><span className="dot" />{CHAIN.name}</span>
-          <PracticeToggle />
-          {!practice.on && <WalletButton />}
+          <span className={`netbadge${s.error ? " down" : ""}`} title={s.error ? `Can't reach ${CHAIN.name}` : `Reading live from ${CHAIN.name}`}><span className="dot" />{CHAIN.name}</span>
+          <WalletButton />
         </div>
       </nav>
-      {s.paused && <div className="pausebar">⏸ New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
+      {s.paused && <div className="pausebar">New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
       <main>
         {route.name === "home" && <Home />}
-        {route.name === "round" && <RoundPage id={route.id} />}
+        {route.name === "round" && <RoundPage key={route.id} id={route.id} />}
         {route.name === "fighters" && <FightersPage />}
-        {route.name === "fighter" && <FighterPage id={route.id} />}
+        {route.name === "fighter" && <FighterPage key={route.id} id={route.id} />}
         {route.name === "bets" && <MyBets />}
-        {route.name === "receipt" && <Receipt id={route.id} bettor={route.bettor} />}
+        {route.name === "receipt" && <Receipt key={`${route.id}/${route.bettor}`} id={route.id} bettor={route.bettor} />}
         {route.name === "how" && <How />}
         {route.name === "walrus" && <WalrusPage />}
       </main>
       <div className="wrap">
         <footer className="footer">
-          <span>Sealbreak · USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " (local dev mode)" : NETWORK === "arc" ? " (testnet)" : " (mainnet)"}</span>
-          <span>Arena contract <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
+          <span className="row wrapflex" style={{ gap: 12 }}><Logo /><span>USDC on Arc · storage on Walrus via Morse{NETWORK === "local" ? " · local dev mode" : NETWORK === "arc" ? " · testnet" : ""}</span></span>
+          <span>A <a className="link" href="https://growtendril.xyz" target="_blank" rel="noreferrer">GrowTendril</a> experiment · arena <Ext href={explorerAddress(ARENA_ADDRESS)}><code>{ARENA_ADDRESS.slice(0, 10)}…</code></Ext></span>
         </footer>
       </div>
     </>
-  );
-}
-
-function PracticeToggle() {
-  const p = usePractice();
-  return p.on ? (
-    <button className="practicepill on" onClick={() => setPractice(false)} title="Switch to real USDC">
-      🎮 <b>{fmtUsdc(p.balance)}</b> <span className="wide">play USDC</span> <span className="faint">· exit</span>
-    </button>
-  ) : (
-    <button className="practicepill" onClick={() => setPractice(true)} title="Bet play money on real rounds. No wallet needed.">🎮 Practice</button>
   );
 }

@@ -4,7 +4,8 @@ import path from "node:path";
 import { formatUnits } from "viem";
 import { getGame, ROSTER, USDC_DECIMALS, type Bundle, type Journal, type JournalEntry, type Transcript } from "@sealbreak/shared";
 import { config } from "./config.ts";
-import { claudeAvailable } from "./brains/claude.ts";
+import { anthropicClient, claudeAvailable } from "./brains/claude.ts";
+import { geminiAvailable, geminiGenerate } from "./brains/gemini.ts";
 import type { BlobStore } from "./storage/index.ts";
 
 /**
@@ -50,24 +51,29 @@ function templateLesson(t: Transcript, fighterId: string, place: number): string
   return `Didn't crack ${game.name}; best guess was ${Math.min(99, Math.floor(s.progress * 100))}% of the way. Narrow the possibilities faster.`;
 }
 
-async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, place: number, tips: string[]): Promise<string | null> {
+type Writer = { kind: "claude"; client: Anthropic } | { kind: "gemini" };
+
+async function llmLesson(w: Writer, t: Transcript, fighterId: string, place: number, tips: string[]): Promise<string | null> {
   const f = t.fighters.find((x) => x.id === fighterId)!;
   const persona = ROSTER.find((x) => x.id === fighterId)?.persona ?? `You are ${f.name}.`;
   const attempt = t.attempts.find((a) => a.fighterId === fighterId)!;
   const moves = attempt.turns.map((x, i) => `${i + 1}. ${x.move} → ${x.feedbackText}  (you thought: "${x.thought}")`).join("\n");
+  const system = `${persona}\nYou are writing in your private fight journal after a Sealbreak match. Write ONE lesson (max 30 words) that would help you win the next match. Plain text only, first person, no preamble.`;
+  const user = `Game: ${t.game.name}\nRules: ${getGame(t.game.id).rules(t.publicInfo)}\nThe secret was: ${JSON.stringify(t.secret)}\nYour moves:\n${moves}\n\nResult: ${t.result.summary} You placed ${place} of ${t.fighters.length}.${tips.length ? `\nYour coaches had told you: ${tips.map((x) => JSON.stringify(x)).join("; ")}. Say whether their advice helped.` : ""}`;
   try {
-    const res = await client.messages.create({
-      model: config.fighterModel,
-      max_tokens: 2000,
-      output_config: { effort: "low" },
-      system: `${persona}\nYou are writing in your private fight journal after a Sealbreak match. Write ONE lesson (max 30 words) that would help you win the next match. Plain text only, first person, no preamble.`,
-      messages: [{
-        role: "user",
-        content: `Game: ${t.game.name}\nRules: ${getGame(t.game.id).rules(t.publicInfo)}\nThe secret was: ${JSON.stringify(t.secret)}\nYour moves:\n${moves}\n\nResult: ${t.result.summary} You placed ${place} of ${t.fighters.length}.${tips.length ? `\nYour coaches had told you: ${tips.map((x) => JSON.stringify(x)).join("; ")}. Say whether their advice helped.` : ""}`,
-      }],
-    });
-    if (res.stop_reason === "refusal") return null;
-    const text = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join(" ").trim();
+    let text: string;
+    if (w.kind === "gemini") text = await geminiGenerate({ model: config.geminiModel, system, user, maxTokens: 8192 });
+    else {
+      const res = await w.client.messages.create({
+        model: config.fighterModel,
+        max_tokens: 2000,
+        output_config: { effort: "low" },
+        system,
+        messages: [{ role: "user", content: user }],
+      });
+      if (res.stop_reason === "refusal") return null;
+      text = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join(" ").trim();
+    }
     return text ? text.replace(/\s+/g, " ").slice(0, 240) : null;
   } catch {
     return null;
@@ -77,7 +83,17 @@ async function llmLesson(client: Anthropic, t: Transcript, fighterId: string, pl
 /** Append a lesson for every fighter in a revealed round and republish their journals. */
 export async function writeJournals(bundle: Bundle, pick: number, roundId: number, store: BlobStore, log: (m: string) => void) {
   const idx = await loadJournals();
-  const client = config.brain !== "heuristic" && claudeAvailable() ? new Anthropic() : null;
+  // Each fighter writes its lesson with its own model (Gemini fighters with Gemini, Claude fighters
+  // with Claude), falling back to whichever model is available, else a template.
+  let anthropic: Anthropic | undefined;
+  const writerFor = (model: string): Writer | null => {
+    if (config.brain === "heuristic") return null;
+    const claude = (): Writer => ({ kind: "claude", client: (anthropic ??= anthropicClient()) });
+    const prefersGemini = model.startsWith("gemini") || (model === "heuristic" && config.brain === "gemini");
+    if (prefersGemini && geminiAvailable()) return { kind: "gemini" };
+    if (claudeAvailable()) return claude();
+    return geminiAvailable() ? { kind: "gemini" } : null;
+  };
   const t = bundle.matches[pick]!;
   for (const f of t.fighters) {
     const fi = t.fighters.findIndex((x) => x.id === f.id);
@@ -86,7 +102,8 @@ export async function writeJournals(bundle: Bundle, pick: number, roundId: numbe
     const tips = bundle.coaching
       .filter((c) => c.fighterId === f.id)
       .map((c) => ({ coach: c.coach, amount: formatUnits(BigInt(c.amount), USDC_DECIMALS), text: c.text }));
-    const llm = client ? await llmLesson(client, t, f.id, place, tips.map((x) => x.text)) : null;
+    const writer = writerFor(f.model);
+    const llm = writer ? await llmLesson(writer, t, f.id, place, tips.map((x) => x.text)) : null;
     const entry: JournalEntry = {
       roundId,
       gameId: t.game.id,

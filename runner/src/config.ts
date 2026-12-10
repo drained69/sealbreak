@@ -1,3 +1,4 @@
+export type BrainMode = "auto" | "claude" | "gemini" | "mixed" | "heuristic";
 import { config as loadEnv } from "dotenv";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -56,7 +57,9 @@ export const config = {
     return a;
   },
   get usdcAddress(): Address {
-    return ((env("USDC_ADDRESS") as Address | undefined) ?? deployment().usdc ?? ARC_USDC_ADDRESS) as Address;
+    // Locally, the MockUSDC deployed next to the arena always wins, so a mainnet USDC_ADDRESS in .env can't break dev.
+    const local = this.network === "local" ? deployment().usdc : undefined;
+    return ((local ?? env("USDC_ADDRESS")) as Address | undefined ?? deployment().usdc ?? ARC_USDC_ADDRESS) as Address;
   },
   get housePrivateKey(): Hex {
     if (network === "local") return (env("HOUSE_PRIVATE_KEY", LOCAL_HOUSE_KEY) as Hex);
@@ -78,8 +81,10 @@ export const config = {
     uploadRelay: env("WALRUS_UPLOAD_RELAY", `https://upload-relay.${WALRUS_NETWORK}.walrus.space`),
   },
 
-  brain: (env("FIGHTER_BRAIN", "auto") as "auto" | "claude" | "heuristic"),
+  /** auto: Claude vs Gemini when both keys are set, else whichever is set, else heuristics. */
+  brain: (env("FIGHTER_BRAIN", "auto") as BrainMode),
   fighterModel: env("FIGHTER_MODEL", "claude-opus-5-5")!,
+  geminiModel: env("GEMINI_MODEL", "gemini-3.8-flash")!,
 
   round: {
     bettingMinutes: Number(env("BETTING_MINUTES", "15")),

@@ -1,0 +1,51 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sealbreak-local",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "BLOB_SERVER_PORT=8788",
+        "USDC_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "BETTING_MINUTES=20",
+        "npm",
+        "run",
+        "dev:local"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "sealbreak-mainnet-build",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-w",
+        "web",
+        "vite",
+        "preview",
+        "--mode",
+        "mainnet",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "sealbreak-local-e2e",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NETWORK=local",
+        "STORAGE=local",
+        "BLOB_SERVER_PORT=8788",
+        "USDC_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "BETTING_MINUTES=2",
+        "HOUSE_OPEN_ROUNDS=1",
+        "FIGHTER_BRAIN=heuristic",
+        "npm",
+        "run",
+        "dev:local"
+      ],
+      "port": 5173
+    }
+  ]
+}

@@ -1,9 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { hexToString, type Address } from "viem";
 import type { RoundCard, RoundOnChain } from "@sealbreak/shared";
-import { arena, guestAccount, publicClient, usdc } from "./chain";
+import { arena, getProvider, guestAccount, publicClient, usdc } from "./chain";
 import { fetchCard } from "./blobs";
-import { settlePractice } from "./practice";
 
 export type Phase = "betting" | "unsealing" | "revealed" | "cancelled" | "expired";
 
@@ -105,7 +104,6 @@ export async function refresh() {
     const rounds = new Map(state.rounds);
     loaded.forEach((v) => v && rounds.set(v.id, v));
     set({ rounds, tips, loaded: true, error: undefined, minBet, maxBet, maxTip, paused });
-    settlePractice(rounds);
     if (state.account) await refreshAccount();
   } catch (e) {
     set({ loaded: true, error: (e as Error).message });
@@ -186,7 +184,7 @@ function start() {
   const saved = localStorage.getItem("sa:account");
   const guest = guestAccount();
   if (saved && guest && guest.address.toLowerCase() === saved.toLowerCase()) setAccount(guest.address);
-  const eth = window.ethereum;
+  const eth = getProvider();
   if (eth) {
     eth.on?.("accountsChanged", (accs: string[]) => {
       if (state.account && guestAccount()?.address === state.account) return; // the extension doesn't control the guest wallet

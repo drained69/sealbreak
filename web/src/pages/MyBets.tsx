@@ -6,46 +6,6 @@ import { fmtUsdc } from "../lib/format";
 import { href } from "../lib/router";
 import { PhaseBadge } from "../components/bits";
 import { gameLine } from "../components/RoundTile";
-import { PRACTICE_START, resetPractice, setPractice, usePractice } from "../lib/practice";
-
-function PracticeBets() {
-  const s = useStore();
-  const p = usePractice();
-  if (!p.on && p.bets.length === 0) return null;
-  const net = p.balance + p.bets.filter((b) => b.payout === undefined).reduce((a, b) => a + b.amount, 0n) - PRACTICE_START;
-  return (
-    <div className="panel stack" style={{ marginBottom: 18, borderColor: "var(--arc)" }}>
-      <div className="row between wrapflex">
-        <h3 style={{ margin: 0 }}>🎮 Practice bets <span className="tiny muted">play money, settled from the real results</span></h3>
-        <div className="row">
-          <span className="small">Balance <b>{fmtUsdc(p.balance)}</b> · <b style={{ color: net >= 0n ? "var(--good)" : "var(--bad)" }}>{net >= 0n ? "+" : ""}{fmtUsdc(net)}</b> so far</span>
-          <button className="btn small ghost" onClick={() => confirm("Reset play money to 100 and clear practice bets?") && resetPractice()}>Reset</button>
-          {p.on && <button className="btn small" onClick={() => setPractice(false)}>Bet real USDC →</button>}
-        </div>
-      </div>
-      {p.bets.length === 0 ? <div className="small muted">No practice bets yet. <a className="link" href={href("")}>Pick an open round →</a></div> : (
-        <table className="table">
-          <thead><tr><th>Round</th><th>Your pick</th><th>Result</th></tr></thead>
-          <tbody>
-            {p.bets.map((b, i) => {
-              const v = s.rounds.get(b.roundId);
-              const label = v?.card?.outcomes[b.outcome] ?? `#${b.outcome}`;
-              return (
-                <tr key={i}>
-                  <td><a className="link" href={href(`round/${b.roundId}`)}>#{b.roundId} {v?.card ? gameLine(v.card) : ""}</a></td>
-                  <td className="small">{fmtUsdc(b.amount)} on <b>{label}</b></td>
-                  <td className="small">{b.result === "won" ? <b style={{ color: "var(--good)" }}>Won {fmtUsdc(b.payout!)}</b>
-                    : b.result === "lost" ? <span className="muted">Lost · {v?.card?.outcomes[v.r.outcome]} won</span>
-                    : b.result === "refund" ? "Refunded" : <span className="muted">waiting for the result</span>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
 
 interface Position { id: number; stakes: bigint[]; coached: bigint[]; claimable: bigint; claimed: boolean }
 
@@ -73,7 +33,7 @@ export function MyBets() {
     return () => { dead = true; };
   }, [key]);
 
-  if (!s.account) return <div className="wrap" style={{ paddingTop: 28 }}><PracticeBets /><div className="empty" style={{ marginTop: 20 }}>Connect a wallet (or tap "Play without a wallet") to see your real bets and receipts.</div></div>;
+  if (!s.account) return <div className="wrap" style={{ paddingTop: 28 }}><div className="empty" style={{ marginTop: 20 }}>Connect a wallet (or tap "Guest" for a wallet kept in this browser) to see your real bets and receipts.</div></div>;
   const totalStaked = positions?.reduce((a, p) => a + p.stakes.reduce((x, y) => x + y, 0n), 0n) ?? 0n;
   const unclaimed = positions?.reduce((a, p) => a + p.claimable, 0n) ?? 0n;
   const ready = positions?.filter((p) => p.claimable > 0n) ?? [];
@@ -96,7 +56,6 @@ export function MyBets() {
       <div className="roundhead"><div><h1>My bets</h1><p className="muted" style={{ margin: "6px 0 0" }}>Every bet you placed, and every coaching tip the house used, read straight from the Arena contract.</p></div>
         <div className="stats"><div className="stat"><b>{fmtUsdc(totalStaked)}</b><span>USDC staked</span></div><div className="stat"><b style={{ color: unclaimed ? "var(--good)" : undefined }}>{fmtUsdc(unclaimed)}</b><span>ready to claim</span></div></div>
       </div>
-      <PracticeBets />
       {ready.length > 0 && (
         <button className="btn primary block" style={{ marginBottom: 14 }} disabled={busy} onClick={claimAll}>
           {busy ? "Collecting…" : `Collect all winnings and refunds: ${fmtUsdc(unclaimed)} USDC`}
