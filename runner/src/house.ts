@@ -124,7 +124,6 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
   // 1. Play every match. Nobody can bet yet, and nobody will see these until reveal.
   //    Each fighter brings its journal (its memory) and its coaches' tips.
   const journals = await loadJournals();
-  const model = [...new Set(providers.map((p) => brainFor(p, "label").model))].join(" vs ");
   const matches = await Promise.all(
     gameIds.map((gameId, i) => {
       const seed = randomBytes(16).toString("hex");
@@ -147,11 +146,19 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
       }).then((m) => (log(`🏁 match ${i + 1}/${k} ${getGame(gameId).emoji} ${m.result.summary}`), m));
     }),
   );
+  // Label each fighter with what actually played. If an AI never made a single move for a fighter
+  // (bad key, outage), the card and replays say "built-in brain" rather than the model it was assigned.
+  const aiPlayed = (m: (typeof matches)[number], id: string) => m.attempts.find((x) => x.fighterId === id)?.turns.some((t) => t.brain === "llm") ?? false;
+  const bundleFighters = matches[0]!.fighters.map((f) => ({ ...f, model: matches.some((m) => aiPlayed(m, f.id)) ? f.model : "heuristic" }));
+  for (const m of matches) for (const f of m.fighters) if (!aiPlayed(m, f.id)) f.model = "heuristic";
+  const fellBack = bundleFighters.filter((f, i) => f.model === "heuristic" && providers[i] !== "heuristic");
+  const model = [...new Set(bundleFighters.map((f) => f.model))].join(" vs ");
+  if (fellBack.length) log(`⚠ no AI moves for ${fellBack.map((f) => f.name).join(", ")}: labelled "built-in brain" on the card`);
   const bundle: Bundle = {
     v: 2,
     kind: "sealbreak/bundle",
     nonce: randomBytes(16).toString("hex"),
-    fighters: matches[0]!.fighters,
+    fighters: bundleFighters,
     coaching,
     matches,
     playedAt: new Date().toISOString(),
