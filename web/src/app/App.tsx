@@ -4,6 +4,8 @@ import { useStore } from "../lib/store";
 import { WalletButton } from "../features/wallet/WalletButton";
 import { HomePage } from "../features/arena/HomePage";
 import { RoundPage } from "../features/round/RoundPage";
+import { MarketsPage } from "../features/markets/MarketsPage";
+import { MarketPage } from "../features/markets/MarketPage";
 import { WalrusPage } from "../features/walrus/WalrusPage";
 import { FightersPage, FighterPage } from "../features/fighters/FightersPage";
 import { MyBetsPage } from "../features/bets/MyBetsPage";
@@ -30,6 +32,7 @@ export function App() {
           <a href={href("")} aria-label="Sealbreak home"><Logo by /></a>
           <div className="navlinks">
             <a className={active(["home", "round"])} href={href("")}>Arena</a>
+            <a className={active(["markets", "market"])} href={href("markets")}>Markets</a>
             <a className={active(["fighters", "fighter"])} href={href("fighters")}>Fighters</a>
             <a className={active(["bets", "receipt"])} href={href("bets")}>My bets</a>
             <a className={active(["walrus"])} href={href("walrus")}>Walrus</a>
@@ -49,6 +52,8 @@ export function App() {
         {route.name === "receipt" && <ReceiptPage key={`${route.id}/${route.bettor}`} id={route.id} bettor={route.bettor} />}
         {route.name === "how" && <HowPage />}
         {route.name === "walrus" && <WalrusPage />}
+        {route.name === "markets" && <MarketsPage />}
+        {route.name === "market" && <MarketPage key={route.id} id={route.id} />}
       </main>
       <div className="wrap">
         <footer className="footer">

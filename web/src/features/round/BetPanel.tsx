@@ -4,7 +4,7 @@ import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from 
 import { fmtUsdc, parseUsdc, payoutMultiple } from "../../lib/format";
 import { explorerTx, IS_ARC, USDC_LABEL } from "../../config";
 import { Avatar, DRAW_STYLE, Ext } from "../../ui/primitives";
-import { coachTotal } from "./helpers";
+import { href } from "../../app/router";
 
 export function BetPanel({ v }: { v: RoundView }) {
   const s = useStore();
@@ -52,7 +52,7 @@ export function BetPanel({ v }: { v: RoundView }) {
     <div className="panel stack">
       <div className="row between">
         <h2>{open ? "Pick your winner" : "Market"}</h2>
-        <span className="muted small">pool {fmtUsdc(total)} USDC · fee {(v.r.feeBps / 100).toFixed(1)}%{s.maxBet ? ` · max bet ${fmtUsdc(s.maxBet)}` : ""}</span>
+        <a className="link small" href={href(`markets/${v.id}`)}>Full market data →</a>
       </div>
       <div className="grid" style={{ gap: 8 }}>
         {card.outcomes.map((label, i) => {
@@ -69,7 +69,6 @@ export function BetPanel({ v }: { v: RoundView }) {
                 <div className="meta">
                   {i < card.fighters.length ? "AI fighter" : "dead heat: identical scores"}
                   {" · "}{fmtUsdc(pool)} USDC backed
-                  {coachTotal(card, i) > 0n && <> · 📣 {fmtUsdc(coachTotal(card, i))} from coaches</>}
                   {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}
                 </div>
               </div>
@@ -79,6 +78,10 @@ export function BetPanel({ v }: { v: RoundView }) {
             </button>
           );
         })}
+      </div>
+      <div className="row between tiny faint">
+        <span>Pool <b className="mono" style={{ color: "var(--text)" }}>{fmtUsdc(total)} USDC</b></span>
+        <span>{(v.r.feeBps / 100).toFixed(1)}% fee{s.maxBet ? ` · max bet ${fmtUsdc(s.maxBet)} USDC` : ""}</span>
       </div>
 
       {open && (

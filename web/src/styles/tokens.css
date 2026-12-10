@@ -50,6 +50,8 @@
   --cloud: #fff6f1;
   --cloud-o: 1;
   --hero-ink: #0a0b0c; --hero-ink2: #3d4043; --hero-ink3: #66696d; --cta-bg: rgba(255,255,255,.72); --cta-btn: #fff;
+  /* Chart series (validated for colour-blind separation; see lib/series.ts) */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #6a4ce2; --series-draw: #9b9da0;
   color-scheme: light;
 }
 
@@ -72,6 +74,7 @@
     --sky: radial-gradient(55% 35% at 50% 108%, rgba(201,122,72,.32), rgba(0,0,0,0) 72%), linear-gradient(rgb(20,29,39), rgb(29,30,39) 45%, rgb(42,32,36) 75%, rgb(46,35,28));
     --cloud-o: .07;
     --hero-ink: #f1f2ef; --hero-ink2: #cbcec9; --hero-ink3: #9da19d; --cta-bg: rgba(20,22,21,.72); --cta-btn: #1b1e1d;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #9887ef; --series-draw: #6f736f;
     color-scheme: dark;
   }
 }
