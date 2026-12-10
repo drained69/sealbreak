@@ -4,7 +4,6 @@ import type { RoundCard } from "@sealbreak/shared";
 import { arena, errorMessage, payAndCall, publicClient, write } from "../lib/chain";
 import { phaseOf, refreshAccount, refreshRound, useStore, type RoundView } from "../lib/store";
 import { useVerification } from "../lib/verify";
-import { placePracticeBet, setPractice, usePractice } from "../lib/practice";
 import { fmtUsdc, parseUsdc, payoutMultiple, short } from "../lib/format";
 import { blobUrl, explorerAddress, explorerTx, IS_ARC, USDC_LABEL, WALRUSCAN_URL } from "../config";
 import { href } from "../lib/router";
@@ -74,8 +73,6 @@ function BetPanel({ v }: { v: RoundView }) {
   const open = phase === "betting";
   const [sel, setSel] = useState<number | null>(null);
   const [amount, setAmount] = useState("5");
-  const practice = usePractice();
-  const play = practice.on;
   const [busy, setBusy] = useState<string>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string }>();
   const [stakes, setStakes] = useState<bigint[]>([]);
@@ -89,23 +86,15 @@ function BetPanel({ v }: { v: RoundView }) {
   let amt = 0n;
   try { amt = parseUsdc(amount); } catch { /* invalid input */ }
   const total = v.r.totalPool;
-  const tooSmall = !play && s.minBet !== undefined && amt < s.minBet;
-  const tooBig = !play && !!s.maxBet && amt > s.maxBet;
-  const insufficient = play ? amt > practice.balance : s.balance !== undefined && amt > s.balance;
-  const myPractice = practice.bets.filter((b) => b.roundId === v.id);
+  const tooSmall = s.minBet !== undefined && amt < s.minBet;
+  const tooBig = !!s.maxBet && amt > s.maxBet;
+  const insufficient = s.balance !== undefined && amt > s.balance;
   const projected = sel === null || amt === 0n ? null
     : (Number(amt) * (Number(total + amt) * (1 - v.r.feeBps / 10_000))) / Number((v.pools[sel] ?? 0n) + amt);
 
   const place = async () => {
     if (sel === null) return;
     setMsg(undefined);
-    if (play) {
-      try {
-        placePracticeBet(v.id, sel, amt);
-        setMsg({ ok: true, text: `Practice bet placed: ${amount} play USDC on ${card.outcomes[sel]}. It settles from the real result when this round unseals.` });
-      } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
-      return;
-    }
     if (!s.account) return;
     try {
       setBusy("Placing bet…");
@@ -142,7 +131,6 @@ function BetPanel({ v }: { v: RoundView }) {
                   {" · "}{fmtUsdc(pool)} USDC backed
                   {coachTotal(card, i) > 0n && <> · 📣 {fmtUsdc(coachTotal(card, i))} from coaches</>}
                   {mine > 0n && <b style={{ color: "var(--seal)" }}> · you: {fmtUsdc(mine)}</b>}
-                  {myPractice.some((b) => b.outcome === i) && <b style={{ color: "var(--arc)" }}> · 🎮 practice: {fmtUsdc(myPractice.filter((b) => b.outcome === i).reduce((a, b) => a + b.amount, 0n))}</b>}
                 </div>
               </div>
               {v.r.status === 2
@@ -161,22 +149,20 @@ function BetPanel({ v }: { v: RoundView }) {
           </div>
           <div className="row between wrapflex">
             <div className="chips">
-              {["1", "5", "10", "25", "100"].filter((x) => play || !s.maxBet || parseUsdc(x) <= s.maxBet).map((x) => <button key={x} className="btn small" onClick={() => setAmount(x)}>{x}</button>)}
+              {["1", "5", "10", "25", "100"].filter((x) => !s.maxBet || parseUsdc(x) <= s.maxBet).map((x) => <button key={x} className="btn small" onClick={() => setAmount(x)}>{x}</button>)}
             </div>
             {projected !== null && <span className="small muted">if it wins: <b style={{ color: "var(--good)" }}>≈{(projected / 1e6).toFixed(2)} USDC</b></span>}
           </div>
-          {!s.account && !play ? (
+          {!s.account ? (
             <div className="notice">
-              Connect a wallet or tap "Play without a wallet" to bet. {IS_ARC ? `You'll need ${USDC_LABEL} (it's also the network fee).` : ""}{" "}
-              Or <button className="link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit" }} onClick={() => setPractice(true)}>try it with play money first</button>.
+              Tap "Connect wallet" at the top (or "Guest" for a wallet kept in this browser) to bet. {IS_ARC ? `You'll need ${USDC_LABEL} (it's also the network fee).` : ""}
             </div>
           ) : (
-            <button className={`btn block ${play ? "practice" : "primary"}`} disabled={sel === null || amt === 0n || tooSmall || tooBig || insufficient || (!play && s.paused) || !!busy} onClick={place}>
-              {busy ?? (sel === null ? "Choose who wins" : (!play && s.paused) ? "Paused: new bets are off for now" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : tooBig ? `Maximum bet is ${fmtUsdc(s.maxBet!)} USDC` : insufficient ? (play ? "Not enough play money" : "Not enough USDC")
-                : play ? `🎮 Practice bet ${amount} on ${card.outcomes[sel]}` : `Bet ${amount} USDC on ${card.outcomes[sel]}`)}
+            <button className="btn block primary" disabled={sel === null || amt === 0n || tooSmall || tooBig || insufficient || s.paused || !!busy} onClick={place}>
+              {busy ?? (sel === null ? "Choose who wins" : s.paused ? "Paused: new bets are off for now" : tooSmall ? `Minimum bet is ${fmtUsdc(s.minBet!)} USDC` : tooBig ? `Maximum bet is ${fmtUsdc(s.maxBet!)} USDC` : insufficient ? "Not enough USDC"
+                : `Bet ${amount} USDC on ${card.outcomes[sel]}`)}
             </button>
           )}
-          {play && <p className="tiny" style={{ margin: 0, color: "var(--arc)" }}>Practice mode: play money only, nothing is sent to Arc. Switch it off at the top to bet real USDC.</p>}
           <p className="tiny faint" style={{ margin: 0 }}>
             Every match already happened. {card.matches.length > 1 ? `All ${card.matches.length} were` : "It was"} sealed on Walrus {card.sealedAt ? `at ${new Date(card.sealedAt).toLocaleString()}` : ""}, before this market opened.{card.matches.length > 1 ? " Which one decides the market is picked by an Arc block hash after betting closes, so nobody, not even the house, knows the deciding result now." : ""} Odds move as people bet; winners split the pool pro-rata when the round unseals.
           </p>

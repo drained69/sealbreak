@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { useRoute, href, type Route } from "./lib/router";
 import { useStore } from "./lib/store";
 import { WalletButton } from "./components/WalletButton";
-import { setPractice, usePractice } from "./lib/practice";
-import { fmtUsdc } from "./lib/format";
 import { Home } from "./pages/Home";
 import { RoundPage } from "./pages/RoundPage";
 import { FightersPage, FighterPage } from "./pages/Fighters";
@@ -16,7 +14,6 @@ import { Ext, Logo } from "./components/bits";
 export function App() {
   const route = useRoute();
   const s = useStore();
-  const practice = usePractice();
   useEffect(() => { window.scrollTo(0, 0); }, [route.name, (route as { id?: unknown }).id]);
   const active = (n: Route["name"][]) => (n.includes(route.name) ? "active" : "");
 
@@ -35,19 +32,18 @@ export function App() {
             <a className={active(["bets", "receipt"])} href={href("bets")}>My bets</a>
             <a className={active(["how"])} href={href("how")}>How it works</a>
           </div>
-          <span className="netbadge"><span className="dot" />{CHAIN.name}</span>
-          <PracticeToggle />
-          {!practice.on && <WalletButton />}
+          <span className={`netbadge${s.error ? " down" : ""}`} title={s.error ? `Can't reach ${CHAIN.name}` : `Reading live from ${CHAIN.name}`}><span className="dot" />{CHAIN.name}</span>
+          <WalletButton />
         </div>
       </nav>
       {s.paused && <div className="pausebar">New bets and tips are paused for now. Claims, refunds and reveals still work.</div>}
       <main>
         {route.name === "home" && <Home />}
-        {route.name === "round" && <RoundPage id={route.id} />}
+        {route.name === "round" && <RoundPage key={route.id} id={route.id} />}
         {route.name === "fighters" && <FightersPage />}
-        {route.name === "fighter" && <FighterPage id={route.id} />}
+        {route.name === "fighter" && <FighterPage key={route.id} id={route.id} />}
         {route.name === "bets" && <MyBets />}
-        {route.name === "receipt" && <Receipt id={route.id} bettor={route.bettor} />}
+        {route.name === "receipt" && <Receipt key={`${route.id}/${route.bettor}`} id={route.id} bettor={route.bettor} />}
         {route.name === "how" && <How />}
       </main>
       <div className="wrap">
@@ -57,16 +53,5 @@ export function App() {
         </footer>
       </div>
     </>
-  );
-}
-
-function PracticeToggle() {
-  const p = usePractice();
-  return p.on ? (
-    <button className="practicepill on" onClick={() => setPractice(false)} title="Switch to real USDC">
-      🎮 <b>{fmtUsdc(p.balance)}</b> <span className="wide">play USDC</span> <span className="faint">· exit</span>
-    </button>
-  ) : (
-    <button className="practicepill" onClick={() => setPractice(true)} title="Bet play money on real rounds. No wallet needed.">🎮 Practice</button>
   );
 }

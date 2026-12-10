@@ -1,0 +1,9 @@
+{
+  "network": "arc-mainnet",
+  "chainId": 5042,
+  "arena": "0x119D51f40db3351EAf4A271675c2c7D2b9BD803E",
+  "usdc": "0x3600000000000000000000000000000000000000",
+  "deployBlock": 35497100,
+  "house": "0xdDE7B987A01717EEfCcA1Dc5280c164E2cCD133e",
+  "owner": "0xdDE7B987A01717EEfCcA1Dc5280c164E2cCD133e"
+}

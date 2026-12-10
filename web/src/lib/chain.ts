@@ -11,7 +11,19 @@ declare global {
   interface Window { ethereum?: EIP1193Provider }
 }
 
-export const hasInjectedWallet = () => typeof window !== "undefined" && !!window.ethereum;
+// Browser wallets: the classic window.ethereum, plus EIP-6963 announcements (Rabby, Phantom,
+// Coinbase and others announce themselves this way, and some don't set window.ethereum at all).
+const announced: EIP1193Provider[] = [];
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (e) => {
+    const p = (e as CustomEvent<{ provider: EIP1193Provider }>).detail?.provider;
+    if (p && !announced.includes(p)) announced.push(p);
+  });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+}
+export const getProvider = (): EIP1193Provider | undefined =>
+  typeof window === "undefined" ? undefined : window.ethereum ?? announced[0];
+export const hasInjectedWallet = () => !!getProvider();
 
 // ───────────── Guest wallet ─────────────
 // A key kept in this browser's localStorage, so people can play without installing a wallet.
@@ -43,15 +55,17 @@ export function forgetGuest() {
 export const isGuest = (a?: Address) => !!a && guestAccount()?.address.toLowerCase() === a.toLowerCase();
 
 export async function connectWallet(): Promise<Address> {
-  if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask or Rabby.");
-  const [account] = (await window.ethereum.request({ method: "eth_requestAccounts" })) as Address[];
+  const eth = getProvider();
+  if (!eth) throw new Error("No browser wallet found. Install MetaMask or Rabby.");
+  const [account] = (await eth.request({ method: "eth_requestAccounts" })) as Address[];
   if (!account) throw new Error("Wallet returned no account");
   await ensureChain();
   return account;
 }
 
 export async function ensureChain() {
-  const eth = window.ethereum!;
+  const eth = getProvider();
+  if (!eth) throw new Error("No browser wallet found");
   const hexId = `0x${CHAIN.id.toString(16)}`;
   const current = (await eth.request({ method: "eth_chainId" })) as string;
   if (current?.toLowerCase() === hexId) return;
@@ -75,8 +89,9 @@ export async function ensureChain() {
 export function walletClient(account: Address) {
   const g = guestAccount();
   if (g && g.address.toLowerCase() === account.toLowerCase()) return createWalletClient({ chain: CHAIN, account: g, transport: http(RPC_URL) });
-  if (!window.ethereum) throw new Error("No browser wallet");
-  return createWalletClient({ chain: CHAIN, account, transport: custom(window.ethereum) });
+  const eth = getProvider();
+  if (!eth) throw new Error("No browser wallet");
+  return createWalletClient({ chain: CHAIN, account, transport: custom(eth) });
 }
 
 type Call = { address: Address; abi: readonly unknown[]; functionName: string; args: readonly unknown[] };

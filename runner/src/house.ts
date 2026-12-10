@@ -4,10 +4,11 @@ import {
   ROSTER, getGame, GAMES, playMatch, heuristicBrain, seal, sha256Hex, computeCommitment, outcomeLabels, fighterKey,
   bundleOutcomes, sealbreakAbi, USDC_DECIMALS, type Brain, type Bundle, type CoachTip, type FighterProfile, type RoundCard,
 } from "@sealbreak/shared";
-import { config } from "./config.ts";
+import { config, type BrainMode } from "./config.ts";
 import { clients, sendAndWait, explorerTx, type Clients } from "./chain.ts";
 import { blobStore, type BlobStore } from "./storage/index.ts";
 import { claudeAvailable, claudeBrain } from "./brains/claude.ts";
+import { geminiAvailable, geminiBrain } from "./brains/gemini.ts";
 import { archiveTranscript, loadLedger, readTranscript, upsertRecord, type SealedRecord } from "./state.ts";
 import { loadJournals, memoryFor, writeJournals } from "./journals.ts";
 
@@ -30,13 +31,31 @@ export interface NewRoundOptions {
   fighterIds?: string[];
   matches?: number;
   bettingMinutes?: number;
-  brain?: "auto" | "claude" | "heuristic";
+  brain?: BrainMode;
 }
 
-function pickBrain(mode: "auto" | "claude" | "heuristic", seed: string): { brain: Brain; model: string } {
-  const useClaude = mode === "claude" || (mode === "auto" && claudeAvailable());
-  return useClaude
-    ? { brain: claudeBrain({ model: config.fighterModel, seed, log }), model: config.fighterModel }
+type Provider = "claude" | "gemini" | "heuristic";
+
+/**
+ * Which model plays each fighter this round. "mixed" (and "auto" with both keys) alternates
+ * Claude and Gemini down the roster, starting from a random side, so rounds are Claude vs Gemini.
+ * The choice is fixed for the whole round, so each fighter keeps one brain across its matches.
+ */
+function assignProviders(mode: BrainMode, n: number): Provider[] {
+  const claude = claudeAvailable(), gemini = geminiAvailable();
+  const resolved: BrainMode = mode !== "auto" ? mode
+    : claude && gemini ? "mixed" : claude ? "claude" : gemini ? "gemini" : "heuristic";
+  if (resolved === "mixed") {
+    const first: Provider = randomBytes(1)[0]! & 1 ? "claude" : "gemini";
+    const second: Provider = first === "claude" ? "gemini" : "claude";
+    return Array.from({ length: n }, (_, i) => (i % 2 === 0 ? first : second));
+  }
+  return Array.from({ length: n }, () => resolved as Provider);
+}
+
+function brainFor(p: Provider, seed: string): { brain: Brain; model: string } {
+  return p === "claude" ? { brain: claudeBrain({ model: config.fighterModel, seed, log }), model: config.fighterModel }
+    : p === "gemini" ? { brain: geminiBrain({ model: config.geminiModel, seed, log }), model: config.geminiModel }
     : { brain: heuristicBrain(seed), model: "heuristic" };
 }
 
@@ -97,30 +116,33 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
   for (const c of coaching) log(`📣 coach ${c.coach.slice(0, 8)}… → ${c.fighterId} (${formatUnits(BigInt(c.amount), USDC_DECIMALS)} USDC): "${c.text}"`);
 
   const brainMode = opts.brain ?? config.brain;
-  if (brainMode === "claude" && !claudeAvailable()) log("⚠ FIGHTER_BRAIN=claude but no Anthropic credentials found; calls will fall back to heuristics");
+  const providers = assignProviders(brainMode, roster.length);
+  if (providers.includes("claude") && !claudeAvailable()) log("⚠ Claude fighters but no Anthropic credentials found; their turns will fall back to heuristics");
+  if (providers.includes("gemini") && !geminiAvailable()) log("⚠ Gemini fighters but no GEMINI_API_KEY found; their turns will fall back to heuristics");
   log(`🥊 ${k} sealed match${k === 1 ? "" : "es"}: ${roster.map((f) => `${f.emoji} ${f.name}`).join(" vs ")}  [${gameIds.map((g) => getGame(g).emoji).join(" ")}]`);
 
   // 1. Play every match. Nobody can bet yet, and nobody will see these until reveal.
   //    Each fighter brings its journal (its memory) and its coaches' tips.
   const journals = await loadJournals();
-  let model = "heuristic";
+  const model = [...new Set(providers.map((p) => brainFor(p, "label").model))].join(" vs ");
   const matches = await Promise.all(
     gameIds.map((gameId, i) => {
       const seed = randomBytes(16).toString("hex");
-      const b = pickBrain(brainMode, seed);
-      model = b.model;
       return playMatch({
         gameId,
         seed,
         nonce: randomBytes(16).toString("hex"),
-        fighters: roster.map((profile) => ({
+        fighters: roster.map((profile, fi) => {
+          const b = brainFor(providers[fi]!, seed);
+          return {
           profile,
           model: b.model,
           brain: b.brain,
           memory: memoryFor(journals, profile.id, gameId),
           coaching: tipsFor(profile.id),
           journalBlobId: journals[profile.id]?.blobId,
-        })),
+          };
+        }),
         onTurn: k === 1 ? (f, t, n) => log(`   ${f.emoji} ${f.name.padEnd(13)} #${n + 1} ${t.move.padEnd(6)} → ${t.feedbackText}`) : undefined,
       }).then((m) => (log(`🏁 match ${i + 1}/${k} ${getGame(gameId).emoji} ${m.result.summary}`), m));
     }),
