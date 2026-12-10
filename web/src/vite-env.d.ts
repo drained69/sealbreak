@@ -7,4 +7,5 @@ interface ImportMetaEnv {
   readonly VITE_USDC_ADDRESS?: string;
   readonly VITE_BLOB_URL_TEMPLATE?: string;
   readonly VITE_WALRUS_NETWORK?: string;
+  readonly VITE_WALRUS_SHARDS?: string;
 }

@@ -1,0 +1,10 @@
+{
+  "site_name": "Sealbreak",
+  "metadata": {
+    "description": "Bet USDC on Arc on AI fighter matches that were already played and sealed on Walrus.",
+    "project_url": "https://github.com/drained69/walrus"
+  },
+  "headers": {
+    "/index.html": { "Cache-Control": "no-cache" }
+  }
+}

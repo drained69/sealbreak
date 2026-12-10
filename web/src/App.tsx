@@ -6,6 +6,7 @@ import { setPractice, usePractice } from "./lib/practice";
 import { fmtUsdc } from "./lib/format";
 import { Home } from "./pages/Home";
 import { RoundPage } from "./pages/RoundPage";
+import { WalrusPage } from "./pages/WalrusPage";
 import { FightersPage, FighterPage } from "./pages/Fighters";
 import { MyBets } from "./pages/MyBets";
 import { Receipt } from "./pages/Receipt";
@@ -33,6 +34,7 @@ export function App() {
             <a className={active(["home", "round"])} href={href("")}>Arena</a>
             <a className={active(["fighters", "fighter"])} href={href("fighters")}>Fighters</a>
             <a className={active(["bets", "receipt"])} href={href("bets")}>My bets</a>
+            <a className={active(["walrus"])} href={href("walrus")}>Walrus</a>
             <a className={active(["how"])} href={href("how")}>How it works</a>
           </div>
           <span className="netbadge"><span className="dot" />{CHAIN.name}</span>
@@ -49,6 +51,7 @@ export function App() {
         {route.name === "bets" && <MyBets />}
         {route.name === "receipt" && <Receipt id={route.id} bettor={route.bettor} />}
         {route.name === "how" && <How />}
+        {route.name === "walrus" && <WalrusPage />}
       </main>
       <div className="wrap">
         <footer className="footer">

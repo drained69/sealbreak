@@ -185,6 +185,14 @@ export async function sealAndOpenRound(opts: NewRoundOptions = {}, deps?: { cl?:
     commitment,
     sealedAt: bundle.playedAt,
     house: cl.account.address,
+    storage: {
+      network: config.storage === "local" ? "local" : config.walrusNetwork,
+      sealed: {
+        morseEntryId: sealedBlob.refs.morseEntryId,
+        suiBlobObject: sealedBlob.refs.suiBlobObject,
+        suiTx: sealedBlob.refs.suiTx,
+      },
+    },
   };
   const cardBlob = await store.put(new TextEncoder().encode(JSON.stringify(card, null, 2)), {
     name: `round-${tag}.card.json`,

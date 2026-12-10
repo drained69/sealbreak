@@ -1,5 +1,6 @@
 import type { FighterEntry } from "./fighters.ts";
 import type { Hex } from "viem";
+import type { WalrusRefs } from "./walrus.ts";
 
 /** A coaching tip as given to a fighter (mirrors Sealbreak.Tip + the text from the Coached event). */
 export interface CoachTip {
@@ -37,6 +38,8 @@ export interface RoundCard {
   /** When the bundle was played and sealed (before betting opened). */
   sealedAt: string;
   house: string;
+  /** Where the sealed bundle lives on Sui/Walrus (optional; cards from older houses lack it). */
+  storage?: { network: string; sealed?: WalrusRefs };
 }
 
 export function isRoundCard(x: unknown): x is RoundCard {

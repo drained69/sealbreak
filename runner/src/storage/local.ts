@@ -1,12 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import type { BlobStore } from "./types.ts";
+import { computeWalrusBlobId } from "../walrus-id.ts";
 
 /**
- * Local stand-in for Walrus, for offline development. Content-addressed like
- * Walrus (ids are 43-char URL-safe base64), served by `npm run blobs` on the
- * same `/v1/blobs/<id>` path the Walrus aggregator uses.
+ * Local stand-in for Walrus, for offline development. Blob IDs are real Walrus
+ * blob IDs (computed with Walrus's own encoder), so the same bytes get the same
+ * ID here and on Walrus, and the browser's ID check works locally too. Served by
+ * `npm run blobs` on the same `/v1/blobs/<id>` path the Walrus aggregator uses.
  */
 export class LocalBlobStore implements BlobStore {
   readonly name = "local (Walrus stand-in)";
@@ -14,7 +15,7 @@ export class LocalBlobStore implements BlobStore {
 
   async put(bytes: Uint8Array) {
     await mkdir(this.dir, { recursive: true });
-    const blobId = createHash("sha256").update(bytes).digest("base64url").slice(0, 43);
+    const blobId = computeWalrusBlobId(bytes);
     await writeFile(path.join(this.dir, blobId), bytes);
     return { blobId, refs: {} };
   }

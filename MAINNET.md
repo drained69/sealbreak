@@ -98,7 +98,15 @@ Leave it running. It keeps rounds open, schedules the random pick when betting c
 npm run build:mainnet
 ```
 
-Upload `web/dist/` to any static host (Vercel, Netlify, Cloudflare Pages, Walrus Sites). Players can then:
+Upload `web/dist/` to any static host (Vercel, Netlify, Cloudflare Pages), or publish it on Walrus itself:
+
+```bash
+npm run site:publish
+```
+
+That runs the Walrus `site-builder` CLI (`site-builder --context mainnet deploy web/dist --epochs 5`; set `SITE_EPOCHS` to change it). It needs `site-builder` installed and configured with a Sui wallet holding SUI for gas and WAL for storage; it prints the site's object ID and a `wal.app` link. Copy the object ID it writes into `web/dist/ws-resources.json` over to `web/public/ws-resources.json` so the next publish updates the same site. A custom domain like `sealbreak.growtendril.xyz` can still point at a normal static host; the Walrus Site is a second, fully decentralized copy.
+
+Players can then:
 
 - try it with play money (practice mode, no wallet needed),
 - play with a guest wallet kept in their browser (they fund it by sending USDC on Arc to its address),
@@ -117,6 +125,8 @@ Bets and tips are a single transaction (permit) when the wallet supports it, and
    NETWORK=arc-mainnet npm run verify -- 1
    ```
 6. Show the transactions on the Arc explorer and the blobs on Walruscan (`https://walruscan.com/mainnet/blob/<id>`).
+7. Open the **Walrus** page and click **Verify all**: your browser re-encodes every stored blob and checks its Walrus blob ID. `npm run verify` prints the same proof ("✅ WALRUS: every byte read matches its Walrus blob ID").
+8. Check the house log once: if Morse ever returned a blob ID that differs from the one Sealbreak computes locally, the house prints a `⚠ Walrus returned blob ID … but these bytes encode to …` warning. You should never see it.
 
 ## Emergency controls
 

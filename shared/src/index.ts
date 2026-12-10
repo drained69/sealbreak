@@ -10,3 +10,4 @@ export * from "./chains.ts";
 export * from "./engine.ts";
 export * from "./verify-round.ts";
 export * from "./ratings.ts";
+export * from "./walrus.ts";

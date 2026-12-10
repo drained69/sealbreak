@@ -11,6 +11,7 @@ import { href } from "../lib/router";
 import { Avatar, Countdown, Copy, DRAW_STYLE, Ext, PhaseBadge } from "../components/bits";
 import { Replay } from "../replay/Replay";
 import { JournalPanel } from "../components/Journal";
+import { WalrusBlobList, type StoredBlob } from "../components/WalrusProof";
 
 export function RoundPage({ id }: { id: number }) {
   const s = useStore();
@@ -61,6 +62,7 @@ export function RoundPage({ id }: { id: number }) {
           {v.r.numMatches > 1 && <PickPanel v={v} />}
           <SealPanel v={v} />
           <VerifyPanel v={v} />
+          <WalrusPanel v={v} />
         </div>
       </div>
     </div>
@@ -476,6 +478,36 @@ function RulesPanel({ card }: { card: RoundCard }) {
           <p className="muted small" style={{ margin: "4px 0 0" }}>{m.rules}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Every Walrus blob this round depends on, each re-checked in the browser against its blob ID. */
+export function roundBlobs(v: RoundView): StoredBlob[] {
+  const net = v.card?.storage?.network;
+  const blobs: StoredBlob[] = [
+    { label: "Round card", what: "the public line-up and rules", blobId: v.r.cardBlobId, network: net },
+    { label: "Sealed bundle", what: "every match, encrypted until the reveal", blobId: v.r.sealedBlobId, refs: v.card?.storage?.sealed, network: net },
+  ];
+  for (const f of v.card?.fighters ?? [])
+    if (f.journalBlobId) blobs.push({ label: `${f.emoji} ${f.name}'s journal`, what: "the memory it read before playing", blobId: f.journalBlobId, network: net });
+  return blobs;
+}
+
+function WalrusPanel({ v }: { v: RoundView }) {
+  const [run, setRun] = useState(false);
+  const blobs = roundBlobs(v);
+  return (
+    <div className="panel stack">
+      <div className="row between">
+        <h3>📦 Stored on Walrus</h3>
+        <a className="link small" href={href("walrus")}>All blobs →</a>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Arc holds the money and the commitment. Walrus holds the evidence: the card, the sealed matches and each fighter's memory.
+        A Walrus blob ID is a fingerprint of the bytes, so your browser can re-encode what it downloads and check it, without trusting the server it came from.
+      </p>
+      {run ? <WalrusBlobList blobs={blobs} /> : <button className="btn small" onClick={() => setRun(true)}>Check {blobs.length} blobs in my browser</button>}
     </div>
   );
 }

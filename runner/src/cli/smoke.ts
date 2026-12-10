@@ -5,6 +5,7 @@ import { clients } from "../chain.ts";
 import { revealDue, sealAndOpenRound } from "../house.ts";
 import { fighterKey, verifyRound } from "@sealbreak/shared";
 import { blobStore } from "../storage/index.ts";
+import { computeWalrusBlobId } from "../walrus-id.ts";
 import { main } from "./args.ts";
 
 /**
@@ -55,6 +56,9 @@ main(async () => {
   const post = await verifyRound({ publicClient: cl.publicClient as never, arena: cl.arena.address, roundId: id, fetchBlob: (b) => store.get(b) });
   for (const c of post.checks) console.log(`  ${c.ok ? "✔" : "✖"} ${c.label}${c.detail && !c.ok ? `  (${c.detail})` : ""}`);
   if (!post.ok) throw new Error("verification failed");
+  for (const b of [post.round.cardBlobId, post.round.sealedBlobId])
+    if (computeWalrusBlobId(await store.get(b)) !== b) throw new Error(`blob ${b} does not match its Walrus blob ID`);
+  console.log("✔ card and sealed bundle bytes re-encode to their Walrus blob IDs");
 
   const claimable = await cl.publicClient.readContract({ ...cl.arena, functionName: "claimable", args: [id, fan.address] });
   if (claimable > 0n) await wait(await wc.writeContract({ ...cl.arena, functionName: "claim", args: [id] }));

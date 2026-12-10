@@ -10,6 +10,7 @@ import {
 } from "@arcadiasystems/morse-sdk";
 import type { BlobStore } from "./types.ts";
 import { assertWalrusNetworkAllowed, config } from "../config.ts";
+import { computeWalrusBlobId } from "../walrus-id.ts";
 
 export interface MorseStoreOptions {
   suiPrivateKey: string;
@@ -59,6 +60,11 @@ export class MorseBlobStore implements BlobStore {
       contentType: meta.contentType,
       upload: { epochs: this.o.epochs, deletable: true },
     });
+    // Walrus derives the ID from the bytes; check we agree, so readers' browsers will too.
+    const expected = computeWalrusBlobId(bytes);
+    if (expected !== r.blobId) {
+      console.warn(`⚠ Walrus returned blob ID ${r.blobId} but these bytes encode to ${expected}. Browser storage proofs would flag it; please report this.`);
+    }
     return {
       blobId: r.blobId,
       refs: { morseEntryId: String(r.entryId), suiBlobObject: r.blobObjectId, suiTx: r.digest },
@@ -68,7 +74,10 @@ export class MorseBlobStore implements BlobStore {
   async get(blobId: string) {
     const res = await fetch(this.readUrl(blobId));
     if (!res.ok) throw new Error(`aggregator ${res.status} for ${blobId}`);
-    return new Uint8Array(await res.arrayBuffer());
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // Warn rather than throw so a live house never stalls on this; `npm run verify` and the browser are strict.
+    if (computeWalrusBlobId(bytes) !== blobId) console.warn(`⚠ aggregator returned bytes that don't match blob ${blobId}`);
+    return bytes;
   }
 
   readUrl(blobId: string) {

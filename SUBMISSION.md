@@ -24,6 +24,7 @@ It's built for everyday players: practice mode with play money, a guest wallet w
 
 - **Walrus holds the evidence.** The sealed result bundle, the public round card and each fighter's memory journal are Walrus blobs written through Morse. The result *is* a Walrus blob written before the first bet, not a log written afterwards.
 - **Arc holds the money and the rules.** USDC bets, coaching stakes, the house bond, the random pick (block hash) and payouts all happen in one Arc contract, and USDC is also the gas.
+- **Walrus proves its own data.** A Walrus blob ID is derived from the bytes, so every player's browser re-encodes each blob with Walrus's own encoder (WebAssembly) and rejects anything that doesn't match. Nobody has to trust an aggregator, the house or the website. The Walrus page verifies every card, sealed bundle and fighter journal in one click and links each to Walruscan and its Sui blob object.
 - **Neither can settle a round alone.** Arc only pays out on a reveal that matches the commitment to the Walrus blob, and the Walrus blob only opens with the key published on Arc.
 
 ## Links to fill in

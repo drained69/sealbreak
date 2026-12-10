@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mysten/walrus-wasm": "0.3.1",
     "@sealbreak/shared": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

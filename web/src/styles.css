@@ -254,3 +254,8 @@ button.netbadge:hover { border-color: var(--line2); }
 }
 
 .pausebar { background: rgba(246,196,83,.12); border-bottom: 1px solid rgba(246,196,83,.4); color: var(--seal2); text-align: center; padding: 8px 16px; font-size: 13px; }
+.good { color: var(--good); }
+.walruslist .d { word-break: break-all; }
+.walstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.walbig { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
+@media (max-width: 640px) { .walstats { grid-template-columns: 1fr; } }

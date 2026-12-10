@@ -21,7 +21,8 @@
     "house": "npm -w runner run house",
     "web": "npm -w web run dev",
     "build": "npm -w web run build",
-    "build:mainnet": "npm -w web run build:mainnet"
+    "build:mainnet": "npm -w web run build:mainnet",
+    "site:publish": "node scripts/walrus-site.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

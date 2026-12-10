@@ -3,6 +3,7 @@ import { config } from "../config.ts";
 import { chain } from "../chain.ts";
 import { verifyRound } from "@sealbreak/shared";
 import { main, parseArgs } from "./args.ts";
+import { computeWalrusBlobId } from "../walrus-id.ts";
 
 /**
  * Verify a round from public data only (Arc RPC + a Walrus aggregator). Needs no
@@ -18,6 +19,7 @@ main(async () => {
   const base = typeof a.aggregator === "string" ? a.aggregator
     : config.storage === "local" ? `http://localhost:${config.blobServerPort}` : config.walrusAggregator;
   const publicClient = createPublicClient({ chain: chain(), transport: http(config.rpcUrl) }) as PublicClient;
+  const fetched = new Map<string, Uint8Array>();
   const res = await verifyRound({
     publicClient,
     arena: config.arenaAddress,
@@ -25,7 +27,9 @@ main(async () => {
     fetchBlob: async (blobId) => {
       const r = await fetch(`${base.replace(/\/$/, "")}/v1/blobs/${blobId}`);
       if (!r.ok) throw new Error(`blob ${blobId}: HTTP ${r.status}`);
-      return new Uint8Array(await r.arrayBuffer());
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      fetched.set(blobId, bytes);
+      return bytes;
     },
   });
   console.log(`\nRound #${id}${res.card ? `: ${res.card.title}` : ""}\n`);
@@ -35,6 +39,15 @@ main(async () => {
     res.bundle.matches.forEach((m, i) =>
       console.log(`  ${i === res.round.pick ? "★ counted" : "         "} match ${i + 1}: ${m.game.name}: ${m.result.summary}`));
   }
+  // Walrus storage proof: recompute each blob ID from the bytes the aggregator served.
+  let walrusOk = fetched.size > 0;
+  console.log("\n  Walrus storage proof (blob IDs recomputed from the downloaded bytes):");
+  for (const [blobId, bytes] of fetched) {
+    const ok = computeWalrusBlobId(bytes) === blobId;
+    walrusOk &&= ok;
+    console.log(`  ${ok ? "✔" : "✖"} ${blobId}  ${bytes.length} bytes${ok ? "" : "  (bytes don't match this blob ID)"}`);
+  }
   console.log(`\n${res.ok ? "✅ VERIFIED: this result was sealed before betting opened and the referee was honest." : "❌ NOT VERIFIED"}`);
-  if (!res.ok) process.exitCode = 2;
+  console.log(walrusOk ? "✅ WALRUS: every byte read matches its Walrus blob ID; no aggregator had to be trusted." : "⚠ WALRUS: some bytes did not match their blob IDs.");
+  if (!res.ok || !walrusOk) process.exitCode = 2;
 });
