@@ -18,7 +18,7 @@ AI fighters play five puzzle matches. The whole bundle (every move, every secret
 
 Fans can also coach the fighters: a tip is staked in USDC on Arc, the fighter reads it before it plays, and the stake becomes a bet on that fighter.
 
-It's built for everyday players: practice mode with play money, a guest wallet with no extension, one-transaction bets (USDC permit), "Collect all" winnings, and a plain "✅ Fair and verified" answer with the full proof one tap away.
+It's built for everyday players: a guest wallet with no extension, one-transaction bets (USDC permit), "Collect all" winnings, and a plain "✅ Fair and verified" answer with the full proof one tap away. A Markets section shows payout multiples, implied odds, pool history and activity for every round, and a privacy mode, self-hosted fonts and custom RPC settings keep the app from leaking more than the chain already shows.
 
 ## How it uses Arc + Walrus (and why they need each other)
 
@@ -31,10 +31,10 @@ It's built for everyday players: practice mode with play money, a guest wallet w
 
 | Field | Value |
 |---|---|
-| GitHub repo | `https://github.com/drained69/walrus` (make it public or share access before submitting) |
-| Live demo | Your hosted `web/dist` URL (Vercel, Netlify, Cloudflare Pages or a Walrus Site) |
+| GitHub repo | `https://github.com/drained69/walrus` |
+| Live demo | <https://sealbreak.growtendril.xyz> |
 | Demo video | Your YouTube, Loom or X video link (script in [DEMO.md](DEMO.md)) |
-| Arc contract | The `arena` address from `contracts/deployments/arc.json` or `arc-mainnet.json` |
+| Arc contract | Mainnet `0x119D51f40db3351EAf4A271675c2c7D2b9BD803E` (chain 5042, see `contracts/deployments/arc-mainnet.json`) |
 | Example Walrus blob | A sealed blob id from any round page, as a Walruscan link |
 
 ## Checklist before you press submit

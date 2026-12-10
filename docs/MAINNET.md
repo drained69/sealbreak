@@ -2,7 +2,7 @@
 
 This is the checklist for running Sealbreak with real USDC on Arc mainnet and real storage on Walrus mainnet. Read it all once before you start. It takes about 30 minutes.
 
-> **Real money.** The contract is unaudited, and betting on outcomes with real money is regulated or banned in many places. Before you open it to the public, check the rules where you and your players are. Keep the default caps low and keep practice mode front and center. For a hackathon demo, a small private test with your own wallets is enough to show it live on mainnet.
+> **Real money.** The contract is unaudited, and betting on outcomes with real money is regulated or banned in many places. Before you open it to the public, check the rules where you and your players are. Keep the default caps low. For a hackathon demo, a small private test with your own wallets is enough to show it live on mainnet.
 
 ## 0. What you need
 
@@ -108,7 +108,6 @@ That runs the Walrus `site-builder` CLI (`site-builder --context mainnet deploy 
 
 Players can then:
 
-- try it with play money (practice mode, no wallet needed),
 - play with a guest wallet kept in their browser (they fund it by sending USDC on Arc to its address),
 - or connect MetaMask or Rabby.
 

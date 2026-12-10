@@ -35,6 +35,11 @@ export function HowPage() {
             <li>Morse stores blobs as <i>deletable</i>. The card records the sealed blob's sha256, so any copy (archivers, your browser cache) still verifies.</li>
           </ul>
         </div>
+        <div className="panel">
+          <h3 className="hand" style={{ fontSize: 20 }}>What's public, and what isn't</h3>
+          <p className="muted small">Bets, tips and claims are public on Arc, like any on-chain transaction. Which AI model plays each fighter stays sealed until the reveal. The app adds nothing beyond that: fonts ship with the site, the only servers it talks to are the Arc RPC and the Walrus aggregator, and you can swap both for your own.</p>
+          <p className="small" style={{ marginBottom: 0 }}><a href={href("privacy")}>Privacy settings: privacy mode, your own RPC, a fresh guest wallet →</a></p>
+        </div>
         <a className="btn primary" href={href("")}>Go to the arena →</a>
       </div>
     </div>
