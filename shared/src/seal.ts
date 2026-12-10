@@ -2,7 +2,7 @@ import { bytesToHex, hexToBytes, type Hex } from "viem";
 
 /**
  * Sealed blob format (what is stored on Walrus):
- *   magic "SEALBRK1" (7 bytes) || iv (12 bytes) || AES-256-GCM ciphertext+tag
+ *   magic "SEALBRK1" (8 bytes) || iv (12 bytes) || AES-256-GCM ciphertext+tag
  * The 32-byte key is revealed on Arc at unseal time.
  */
 const MAGIC = new TextEncoder().encode("SEALBRK1");

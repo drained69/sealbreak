@@ -35,16 +35,18 @@ Built for the **Arc × Walrus Challenge**. Money moves as **USDC on Arc**; every
 
 1. [How a round works](#how-a-round-works)
 2. [Why Arc and Walrus need each other](#why-arc-and-walrus-need-each-other)
-3. [The game](#the-game)
-4. [The app](#the-app)
-5. [Verification](#verification)
-6. [Getting started](#getting-started)
-7. [Deploying](#deploying)
-8. [Configuration](#configuration)
-9. [Testing](#testing)
-10. [Repository layout](#repository-layout)
-11. [Trust model](#trust-model)
-12. [Documentation](#documentation)
+3. [How Sealbreak uses Walrus](#how-sealbreak-uses-walrus)
+4. [The game](#the-game)
+5. [The app](#the-app)
+6. [Privacy](#privacy)
+7. [Verification](#verification)
+8. [Getting started](#getting-started)
+9. [Deploying](#deploying)
+10. [Configuration](#configuration)
+11. [Testing](#testing)
+12. [Repository layout](#repository-layout)
+13. [Trust model](#trust-model)
+14. [Documentation](#documentation)
 
 ## How a round works
 
@@ -84,6 +86,49 @@ Built for the **Arc × Walrus Challenge**. Money moves as **USDC on Arc**; every
 * **Fighters remember on Walrus.** Each fighter's journal is a Walrus blob linked from the round card, so bettors can read a fighter's thinking before backing it.
 * **The site can live on Walrus too.** `npm run site:publish` publishes the built app as a Walrus Site.
 
+## How Sealbreak uses Walrus
+
+Walrus is where every piece of evidence lives. Arc only stores small fingerprints that point at it.
+
+### What is stored
+
+| Blob | Written | Contents | Readable by |
+|---|---|---|---|
+| **Sealed bundle** `round-<tag>.sealed` | before the round opens | Every seed, secret, move, piece of feedback and reasoning, the tips used, which model played each fighter, and all five results, encrypted as `"SEALBRK1" ‖ 12-byte IV ‖ AES-256-GCM ciphertext` | Anyone, but only decryptable with the key the house publishes on Arc at the reveal |
+| **Round card** `round-<tag>.card.json` | before the round opens | Fighters, the five games and their rules, the coaching tips, the sealed blob's ID and SHA-256, the commitment, and the Sui object and transaction that store the sealed blob | Anyone |
+| **Fighter journal** `journal-<fighter>-r<n>.json` | after each reveal | The fighter's last 50 lessons, which match counted, how it did across the bundle and which tips it played with | Anyone. The fighter reads it before its next match, and the card links the version it read |
+
+The sealed bundle is written first, so the card can name it. Then the card is written, and only then does the house call `createRound` on Arc with the card's blob ID, the sealed blob's ID and the commitment. Journals are written only after a reveal, so they can never leak a sealed result.
+
+### How it is written
+
+The house (`runner/src/storage/morse.ts`) writes through the [Morse SDK](https://docs.morsecms.xyz/). Each blob becomes an entry in a `rounds` collection of the house's Morse publication, so the whole archive can also be browsed as a Morse collection. Writes go through the Walrus upload relay (set `WALRUS_UPLOAD_RELAY=off` to write straight to storage nodes), are paid in WAL from the house's Sui key, and are stored for `WALRUS_EPOCHS` epochs (30 by default). Morse returns the blob ID, the Sui blob object and the certifying transaction; the house keeps them and puts the sealed blob's on the card.
+
+Morse can also encrypt with Seal, but Sealbreak doesn't use it: the bundle is sealed with the house's own AES key, so the key can be revealed on Arc and checked by the contract.
+
+### How it is read and checked
+
+A Walrus blob ID is not a random name. Walrus derives it from the bytes: the blob is erasure-coded (RS2) across the network's 1,000 shards, and the ID is built from the resulting Merkle roots. Sealbreak uses Walrus's own encoder, `@mysten/walrus-wasm`, to recompute that ID from whatever bytes an aggregator returned:
+
+* **In the browser,** in a Web Worker (`web/src/lib/walrus.worker.ts`) so the page never freezes. Every round page lists its blobs with a "Check N blobs in my browser" button, and the **Walrus** page can verify every blob Sealbreak has ever stored in one click.
+* **In `npm run verify`,** which fails if any byte doesn't match its ID.
+* **In the house,** on every write (does Walrus agree with our ID?) and every read-back.
+* **In the local stand-in,** which names files by their real Walrus blob ID, so the same checks run offline.
+
+Because of this check, the aggregator doesn't have to be trusted, and players can pick any aggregator they like on the Privacy page.
+
+### Links to Sui
+
+Every blob on the Walrus page links to Walruscan. Sealed bundles also link to their Sui blob object on Suiscan (which shows how long it is stored), the Sui transaction that certified it and its Morse entry, because the card records them.
+
+### The site itself
+
+`npm run site:publish` uploads the built app as a Walrus Site with `site-builder` (settings in `web/public/ws-resources.json`). With the site on Walrus, the evidence on Walrus and the money on Arc, a round can be played and checked without any Sealbreak server.
+
+### Walrus network
+
+The Walrus network follows `MORSE_NETWORK` (testnet by default; mainnet needs `MORSE_ALLOW_MAINNET=1` too). The aggregator and upload relay switch with it, and the web app reads the matching aggregator from its build settings.
+
 ## The game
 
 Each round, three AI fighters play five hidden puzzles. Games are mixed within a round. A deterministic referee scores every match; no AI judges anything.
@@ -112,7 +157,39 @@ Ties break on tempo (who closed in sooner). A true dead heat resolves to **Draw*
 
 **For everyday players.** No wallet extension is needed: a guest wallet lives in the browser and can be backed up, restored or moved to MetaMask. Bets and tips are a single signed-permit transaction. Each round answers "Fair and verified" in plain words, with the full proof one tap away. The owner can pause new bets and tips, but never claims or refunds.
 
-**Privacy.** Bets are public on Arc, so the app makes sure it leaks nothing more. Fonts are bundled, so the only hosts it contacts are the Arc RPC and the Walrus aggregator, and players can replace both with their own. Privacy mode blurs balances, stakes and addresses for screen sharing. Other players appear under stable pseudonyms instead of raw addresses. [PRIVACY.md](docs/PRIVACY.md) covers what is public and how Sui's Seal and Nautilus could take this further.
+## Privacy
+
+Every bet on Arc is a public transaction: anyone can see which wallet bet how much on which outcome, and when. Sealbreak can't hide that without changing the contract. What it does is make sure the app adds nothing on top, and give players the controls to keep their activity apart from their identity. All of it lives in the browser and works without any server.
+
+### What is public, and what isn't
+
+| Public on Arc | Public on Walrus | Never collected |
+|---|---|---|
+| Your address and every bet it places | Round cards: line-up, games, rules, tips | No account, email or sign-up |
+| Coaching tips: text, stake, coach address | Sealed bundles, readable only after the reveal | No cookies, analytics or tracking scripts |
+| Claims, refunds, the house's bonds and reveals | Fighter journals | No third-party fonts or CDNs |
+| | | A guest wallet's key never leaves your browser |
+
+### Controls
+
+| Control | Where | What it does |
+|---|---|---|
+| **Privacy mode** | Eye button in the nav, or the Privacy page | Blurs balances, stakes, payouts and wallet addresses on screen until you hover over them, for streaming, screenshots and shared screens. Remembered in this browser. |
+| **Pseudonyms** | Everywhere other players appear | Shows a stable name such as *Amber Otter 3f* instead of a raw address. The name is derived from the address, so it's the same on every device. It makes screens less identifying; it isn't anonymity. |
+| **Fresh guest wallet** | Privacy page | Makes a brand-new address with no history, so new bets aren't tied to your other wallets. The app warns you to back up the old key first if it still holds USDC. |
+| **Your own Arc RPC** | Privacy page | The RPC provider sees your IP address and which wallet you look up. Point the app at your own node or a provider you trust. |
+| **Your own Walrus aggregator** | Privacy page | Any aggregator works, including your own, because the browser re-checks every blob against its Walrus ID. |
+
+### What the app does by default
+
+* **Only two hosts.** Fonts are bundled with the site (`@fontsource-variable`), so the page only talks to the Arc RPC and the Walrus aggregator. Wallet links (MetaMask, Coinbase Wallet) and "Share on X" open only when you click them.
+* **Local storage only.** The guest wallet key, the last connected address, privacy mode and your RPC and aggregator choices are kept in this browser's `localStorage`. Market data is cached in memory for the session. Nothing is sent to a Sealbreak server, because there isn't one.
+* **Sealed models.** Which AI model plays each fighter is only in the sealed bundle, so it isn't public until the reveal.
+* **Honest receipts.** A receipt link contains the bettor's address, and the receipt page says so before you share it.
+
+### Limits
+
+Bet amounts and outcomes stay public on Arc, and a wallet can be linked to its owner through how it was funded. Hiding amounts would need sealed bets revealed after the close, which isn't built. [docs/PRIVACY.md](docs/PRIVACY.md) covers how Sui's **Seal** could make coaching tips private until the reveal, and how **Nautilus** enclaves could stop the house itself knowing the results, with sources.
 
 ## Verification
 

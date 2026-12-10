@@ -11,7 +11,7 @@ Sealbreak settles in public on Arc, so it can't hide that a bet happened. What i
 | Round card, sealed bundle, fighter journals | Walrus | anyone (the bundle is encrypted until reveal) |
 | Which model played a fighter | sealed bundle | only after the reveal |
 
-The web app itself keeps no server-side data: it is static files, and your guest wallet, settings and bet cache stay in your browser's storage.
+The web app itself keeps no server-side data: it is static files. Your guest wallet key, last connected address and settings stay in this browser's `localStorage`; market data is cached in memory for the session. A receipt link contains the bettor's address, and the receipt page says so.
 
 ## What the app does today
 

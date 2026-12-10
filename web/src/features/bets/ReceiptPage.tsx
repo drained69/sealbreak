@@ -87,6 +87,7 @@ export function ReceiptPage({ id, bettor }: { id: number; bettor: string }) {
           <a className="btn small" href={href(`round/${id}`)}>Verify & replay</a>
           <a className="btn small" target="_blank" rel="noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(`I called ${card.outcomes[stakes.findIndex((x) => x > 0n)]} in a sealed AI battle on Sealbreak (Arc × Walrus). The matches were locked on Walrus before I bet, and Arc picked which one counted. 🔒🎲`)}&url=${encodeURIComponent(url)}`}>Share on X ↗</a>
         </div>
+        <div className="tiny faint">This link contains the bettor's wallet address. Anyone you share it with can look up that wallet's other bets on Arc.</div>
       </div>
     </div>
   );
