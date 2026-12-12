@@ -11,6 +11,7 @@
     "morse:setup": "tsx src/cli/morse-setup.ts",
     "verify": "tsx src/cli/verify.ts",
     "claims": "tsx src/cli/claims.ts",
+    "cancel": "tsx src/cli/cancel.ts",
     "smoke": "tsx src/cli/smoke.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts"

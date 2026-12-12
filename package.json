@@ -19,6 +19,7 @@
     "reveal": "npm -w runner run reveal",
     "verify": "npm -w runner run verify --",
     "claims": "npm -w runner run claims --",
+    "cancel": "npm -w runner run cancel --",
     "house": "npm -w runner run house",
     "web": "npm -w web run dev",
     "build": "npm -w web run build",
