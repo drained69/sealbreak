@@ -22,7 +22,7 @@ main(async () => {
   const a = parseArgs();
   if (a.help) return void console.log(HELP);
 
-  const pc = createPublicClient({ chain: chain(), transport: http(config.rpcUrl) });
+  const pc = createPublicClient({ chain: chain(), transport: http(config.rpcUrl, { retryCount: 8, retryDelay: 1_500 }) });
   const arena = { address: config.arenaAddress, abi: sealbreakAbi } as const;
   let deployBlock = 0n;
   try {
@@ -44,8 +44,11 @@ main(async () => {
   const ranges: [bigint, bigint][] = [];
   for (let s = from; s <= latest; s += CHUNK) ranges.push([s, s + CHUNK - 1n < latest ? s + CHUNK - 1n : latest]);
   let done = 0;
-  for (let i = 0; i < ranges.length; i += 8) {
-    const batch = await Promise.all(ranges.slice(i, i + 8).map(([f, t]) => pc.getContractEvents({ ...arena, eventName: "BetPlaced", fromBlock: f, toBlock: t })));
+  // One request at a time with a short pause: the public Arc RPC rate-limits eth_getLogs.
+  for (let i = 0; i < ranges.length; i++) {
+    const [f, t] = ranges[i]!;
+    const batch = [await pc.getContractEvents({ ...arena, eventName: "BetPlaced", fromBlock: f, toBlock: t })];
+    await new Promise((res) => setTimeout(res, 250));
     for (const logs of batch) for (const l of logs) {
       const { roundId, bettor } = l.args as { roundId: bigint; bettor: Address };
       if (!stakers.has(roundId)) stakers.set(roundId, new Set());
@@ -72,7 +75,8 @@ main(async () => {
       continue;
     }
     const who = [...(stakers.get(id) ?? [])];
-    const amounts = await Promise.all(who.map((b) => pc.readContract({ ...arena, functionName: "claimable", args: [id, b] }) as Promise<bigint>));
+    const amounts: bigint[] = [];
+    for (const b of who) amounts.push((await pc.readContract({ ...arena, functionName: "claimable", args: [id, b] })) as bigint);
     const rows = who.map((b, i) => [b, amounts[i]!] as const).filter(([, v]) => v > 0n);
     if (!rows.length) continue;
     console.log(`Round ${id} (${st}):`);
