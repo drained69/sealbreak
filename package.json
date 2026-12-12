@@ -18,6 +18,7 @@
     "round": "npm -w runner run round --",
     "reveal": "npm -w runner run reveal",
     "verify": "npm -w runner run verify --",
+    "claims": "npm -w runner run claims --",
     "house": "npm -w runner run house",
     "web": "npm -w web run dev",
     "build": "npm -w web run build",
